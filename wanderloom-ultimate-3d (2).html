@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WanderLoom — “A journey of a thousand miles begins with a single step.”</title>
+  <!-- Typography: Playfair Display (Luxury Editorial) + Plus Jakarta Sans (Modern OTA/SaaS UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --navy-deep: #050914;
+      --navy-card: #0c1428;
+      --warm-white: #f8fafc;
+      --mmt-blue: #008cff;
+      --mmt-cyan: #53b2fe;
+      --yatra-red: #e53935;
+      --wl-teal: #14b8a6;
+      --wl-gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background-color: var(--navy-deep);
+      color: var(--warm-white);
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body.workspace-active {
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .font-editorial { font-family: 'Playfair Display', Georgia, serif; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(20, 184, 166, 0.55); }
+
+    /* 3D Perspective & Interactive Tilt Cards (MakeMyTrip + WanderLoom 3D Fusion) */
+    .perspective-stage { perspective: 1200px; }
+    .card-3d {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.86), rgba(9, 14, 28, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
+    }
+    .card-3d:hover {
+      transform: translateY(-6px) rotateX(3deg) rotateY(-2deg);
+      border-color: rgba(83, 178, 254, 0.45);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 140, 255, 0.18);
+    }
+
+    /* MakeMyTrip + Yatra Signature Floating Booking Dock */
+    .ota-dock {
+      background: rgba(10, 16, 32, 0.84);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .ota-field-box {
+      background: rgba(6, 10, 22, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .ota-field-box:hover, .ota-field-box:focus-within {
+      border-color: rgba(83, 178, 254, 0.6);
+      background: rgba(12, 20, 40, 0.92);
+    }
+
+    /* MakeMyTrip Blue + Yatra Crimson + WanderLoom Teal Signature CTA */
+    .btn-mmt-cta {
+      background: linear-gradient(90deg, #53b2fe 0%, #008cff 50%, #14b8a6 100%);
+      background-size: 180% 180%;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 10px 28px rgba(0, 140, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-mmt-cta:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(20, 184, 166, 0.5), 0 0 18px rgba(0, 140, 255, 0.45);
+    }
+    .btn-mmt-cta:active { transform: scale(0.96); }
+
+    .btn-tactile {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .btn-tactile:hover { transform: translateY(-1px); }
+    .btn-tactile:active { transform: scale(0.96); }
+
+    /* Active Pills */
+    .pill-active-blue {
+      background: linear-gradient(135deg, #008cff, #0284c7) !important;
+      color: #ffffff !important;
+      border-color: rgba(125, 211, 252, 0.7) !important;
+      box-shadow: 0 0 18px rgba(0, 140, 255, 0.45);
+    }
+    .pill-active-teal {
+      background: linear-gradient(135deg, #14b8a6, #0d9488) !important;
+      color: #041014 !important;
+      border-color: rgba(94, 234, 212, 0.7) !important;
+      box-shadow: 0 0 16px rgba(20, 184, 166, 0.4);
+    }
+    .pill-active-gold {
+      background: linear-gradient(135deg, #f59e0b, #e11d48) !important;
+      color: #ffffff !important;
+      border-color: rgba(253, 186, 116, 0.7) !important;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Animated 3D Floating Orbs & Hero Ken-Burns */
+    @keyframes heroKenBurns {
+      0% { transform: scale(1.0); }
+      100% { transform: scale(1.12); }
+    }
+    .hero-zoom { animation: heroKenBurns 22s ease-out infinite alternate; }
+
+    @keyframes orbitFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+    .float-3d-badge { animation: orbitFloat 5s ease-in-out infinite; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Full-Screen 3D Map Canvas */
+    #map-wrapper {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      background: #050914;
+      perspective: 1400px;
+      overflow: hidden;
+    }
+    #map-3d-stage {
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.tilt-3d #map-3d-stage {
+      transform: rotateX(22deg) scale(1.14) translateY(-2.5%);
+    }
+    .map-vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(0, 140, 255, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, transparent 56%, rgba(5, 9, 20, 0.74) 100%);
+    }
+
+    /* 3D Location Pins */
+    .pin-3d-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: floatPin 2.8s ease-in-out infinite;
+    }
+    @keyframes floatPin {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .pin-3d-orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+    .pin-3d-shadow {
+      width: 16px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.65);
+      filter: blur(2px);
+      margin-top: 3px;
+    }
+    .pulse-ring { animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      80%, 100% { transform: scale(2.3); opacity: 0; }
+    }
+
+    /* Workspace Left Dock */
+    #sidebar-panel {
+      position: fixed;
+      top: 72px;
+      left: 16px;
+      bottom: 16px;
+      width: 455px;
+      max-width: calc(100vw - 32px);
+      border-radius: 22px;
+      z-index: 30;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), height 0.35s ease, opacity 0.3s ease;
+    }
+    @media (max-width: 1023px) {
+      #sidebar-panel {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        height: 54vh;
+      }
+    }
+    body.app-mode #sidebar-panel {
+      top: auto;
+      bottom: 16px;
+      left: 16px;
+      height: 365px !important;
+      width: 425px;
+    }
+    body.app-mode #hero-banner { height: 92px; }
+    body.hud-collapsed #sidebar-panel {
+      transform: translateX(-115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: rgba(9, 15, 30, 0.94);
+      backdrop-filter: blur(14px);
+      color: #f8fafc;
+      border: 1px solid rgba(0, 140, 255, 0.4);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+    }
+    .leaflet-popup-tip { background: rgba(9, 15, 30, 0.94); }
+    .leaflet-control-zoom { border: 1px solid rgba(255, 255, 255, 0.14) !important; border-radius: 12px !important; overflow: hidden; }
+    .leaflet-control-zoom a { background: rgba(9, 15, 30, 0.84) !important; color: #f8fafc !important; border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; }
+    .leaflet-control-zoom a:hover { background: rgba(0, 140, 255, 0.25) !important; color: #53b2fe !important; }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION A: MAKEMYTRIP + YATRA + WANDERLOOM 3D HYBRID HOMEPAGE         -->
+  <!-- ===================================================================== -->
+  <div id="homepage-view" class="relative z-40 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar (MakeMyTrip Sleek Header + Yatra Quick Badges) -->
+    <header class="sticky top-0 z-50 bg-[#050914]/85 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#008cff] via-[#14b8a6] to-[#e53935] p-[1px] shadow-[0_0_24px_rgba(0,140,255,0.35)]">
+            <div class="w-full h-full bg-[#070d1e] rounded-[11px] flex items-center justify-center">
+              <i data-lucide="compass" class="w-5 h-5 text-[#53b2fe]"></i>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-editorial text-2xl font-bold tracking-tight text-white">WanderLoom</span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-gradient-to-r from-[#008cff] to-[#14b8a6] text-white">3D OTA</span>
+            </div>
+            <p class="text-[10px] text-slate-400 hidden sm:block">Smart AI Trips • Bookings • Group Splits</p>
+          </div>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-300">
+          <a href="#offers-carousel" class="hover:text-[#53b2fe] transition flex items-center gap-1.5">
+            <i data-lucide="percent" class="w-3.5 h-3.5 text-amber-400"></i> Super Offers
+          </a>
+          <a href="#popular-destinations" class="hover:text-[#53b2fe] transition flex items-center gap-1.5">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-teal-400"></i> Flagship Destinations
+          </a>
+          <button onclick="openWorkspace('goa', 'Package')" class="hover:text-[#53b2fe] transition flex items-center gap-1.5">
+            <i data-lucide="briefcase" class="w-3.5 h-3.5 text-rose-400"></i> Basic / Medium / High Packages
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="openWorkspace('goa', 'EV')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-teal-300 transition">
+            <i data-lucide="map" class="w-3.5 h-3.5"></i> 3D Map Studio
+          </button>
+          <button onclick="openWorkspace('goa')" class="btn-mmt-cta px-4 py-2 rounded-xl text-xs uppercase flex items-center gap-1.5">
+            <span>Launch Planner</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MakeMyTrip Panoramic Hero + Floating Multi-Product Search Dock -->
+    <section class="relative pt-10 pb-14 px-4 sm:px-8 overflow-hidden">
+      <!-- 3D Atmospheric Background Image -->
+      <img
+        src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=85"
+        alt="WanderLoom Panoramic Travel"
+        class="hero-zoom absolute inset-0 w-full h-full object-cover opacity-30"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#050914]/80 via-[#050914]/65 to-[#050914]"></div>
+
+      <!-- Subtle 3D Floating Telemetry Pills -->
+      <div class="hidden xl:flex float-3d-badge absolute top-14 left-12 glass-panel px-3.5 py-2 rounded-2xl border-teal-400/30 items-center gap-2.5 text-xs z-10">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-400 animate-ping"></span>
+        <span><b>EV & Ghat Routing</b> • 20% SoC Safe</span>
+      </div>
+      <div class="hidden xl:flex float-3d-badge absolute top-20 right-12 glass-panel px-3.5 py-2 rounded-2xl border-amber-400/30 items-center gap-2.5 text-xs z-10" style="animation-delay:1.5s;">
+        <i data-lucide="indian-rupee" class="w-4 h-4 text-amber-400"></i>
+        <span><b>25-Person Group Split</b> • 1-Tap UPI</span>
+      </div>
+
+      <div class="relative z-10 max-w-6xl mx-auto space-y-6 animate-enter">
+        <!-- Headline & Slogan -->
+        <div class="text-center space-y-2.5 max-w-3xl mx-auto">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-bold tracking-wider uppercase text-[#53b2fe]">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+            India’s 3D AI Travel & Booking Super-App
+          </div>
+          <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-tight">
+            Where Every Journey Begins With a <span class="bg-gradient-to-r from-[#53b2fe] via-teal-300 to-amber-300 bg-clip-text text-transparent italic">Single Step.</span>
+          </h1>
+          <p class="font-editorial italic text-sm sm:text-lg text-slate-300">
+            “A journey of a thousand miles begins with a single step.”
+          </p>
+          <p class="text-xs sm:text-sm text-slate-300/90 max-w-2xl mx-auto">
+            Personalized AI travel planning tailored to your budget, favorite activities, stays, and transport—complete with interactive 3D maps and instant group splits.
+          </p>
+          <div class="pt-1 flex items-center justify-center gap-3">
+            <a href="#ai-trip-planner-section" class="btn-mmt-cta px-6 py-2.5 rounded-xl text-xs uppercase tracking-wider inline-flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Start Planning
+            </a>
+            <button onclick="openWorkspace('ladakh')" class="btn-tactile px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1.5">
+              <i data-lucide="mountain" class="w-4 h-4 text-teal-300"></i> Mountain Escape
+            </button>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- MAKEMYTRIP + YATRA FLOATING MULTI-MODE BOOKING WIDGET           -->
+        <!-- =============================================================== -->
+        <div class="ota-dock rounded-3xl p-4 sm:p-6 space-y-5 relative">
+          <!-- Floating Product Icon Tabs (MakeMyTrip Style) -->
+          <div id="hero-product-tabs" class="grid grid-cols-4 sm:grid-cols-7 gap-2 pb-3 border-b border-white/10">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- 4-Column Interactive Search Grid -->
+          <form id="hero-ota-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <!-- FROM -->
+            <div class="md:col-span-3 ota-field-box rounded-2xl p-3 relative">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">From City</label>
+              <input id="hero-from-input" type="text" value="Hyderabad" class="w-full bg-transparent text-base sm:text-lg font-extrabold text-white focus:outline-none mt-0.5" />
+              <span class="text-[11px] text-slate-400 block truncate">HYD • Telangana, India</span>
+            </div>
+
+            <!-- SWAP BUTTON + TO DESTINATION -->
+            <div class="md:col-span-4 ota-field-box rounded-2xl p-3 relative">
+              <button type="button" onclick="swapHeroCities()" title="Swap Cities" class="btn-tactile hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#008cff] text-white items-center justify-center shadow-lg border-2 border-[#050914]">
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              </button>
+              <label class="text-[10px] font-bold uppercase tracking-wider text-[#53b2fe] block">To Destination (Any Place)</label>
+              <input id="hero-to-input" type="text" value="Goa" placeholder="Goa, Hampi, Ladakh, Manali, Tokyo..." class="w-full bg-transparent text-base sm:text-lg font-extrabold text-white focus:outline-none mt-0.5" />
+              <span class="text-[11px] text-teal-300 block truncate">Live 3D Map + Real Photos & Activities</span>
+            </div>
+
+            <!-- DATES -->
+            <div class="md:col-span-3 ota-field-box rounded-2xl p-3">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Departure & Return</label>
+              <div class="grid grid-cols-2 gap-1.5 mt-1">
+                <input id="hero-checkin" type="date" onchange="updateDates('checkin', this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none" />
+                <input id="hero-checkout" type="date" onchange="updateDates('checkout', this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none" />
+              </div>
+              <span id="hero-nights-label" class="text-[11px] text-amber-300 font-semibold block mt-1">2 Nights • 3 Days</span>
+            </div>
+
+            <!-- TRAVELER TYPE -->
+            <div class="md:col-span-2 ota-field-box rounded-2xl p-3 flex flex-col justify-between">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Trip Type</label>
+              <select id="hero-traveler-select" onchange="onHeroTravelerChange(this.value)" class="bg-transparent text-sm font-extrabold text-white focus:outline-none cursor-pointer mt-0.5">
+                <option value="Solo" class="bg-slate-900">Solo (1 Person)</option>
+                <option value="Couple" class="bg-slate-900">Couple (2 Persons)</option>
+                <option value="Group" selected class="bg-slate-900">Group (3–25 Max)</option>
+              </select>
+              <span id="hero-rate-hint" class="text-[10px] text-teal-300 font-semibold truncate mt-1">6 Persons • 10% Off</span>
+            </div>
+          </form>
+
+          <!-- MALE / FEMALE / CHILD BREAKDOWN BAR (MAX 25 TOTAL) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-slate-950/65 border border-white/10 rounded-2xl p-3">
+            <div class="lg:col-span-7 flex flex-wrap items-center gap-2.5">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-1.5 mr-1">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-[#53b2fe]"></i> Travelers (Max 25):
+              </span>
+              <!-- Male Counter -->
+              <div class="flex items-center gap-1.5 bg-slate-900 border border-white/10 rounded-xl px-2.5 py-1">
+                <span class="text-[11px] font-bold text-sky-300">👨 Male</span>
+                <button type="button" onclick="adjustDemographics('male', -1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">−</button>
+                <span id="home-male-count" class="w-5 text-center text-xs font-extrabold text-white">3</span>
+                <button type="button" onclick="adjustDemographics('male', 1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">+</button>
+              </div>
+              <!-- Female Counter -->
+              <div class="flex items-center gap-1.5 bg-slate-900 border border-pink-400/25 rounded-xl px-2.5 py-1">
+                <span class="text-[11px] font-bold text-pink-300">👩 Female</span>
+                <button type="button" onclick="adjustDemographics('female', -1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">−</button>
+                <span id="home-female-count" class="w-5 text-center text-xs font-extrabold text-white">3</span>
+                <button type="button" onclick="adjustDemographics('female', 1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">+</button>
+              </div>
+              <!-- Child Counter -->
+              <div class="flex items-center gap-1.5 bg-slate-900 border border-amber-400/25 rounded-xl px-2.5 py-1">
+                <span class="text-[11px] font-bold text-amber-300">🧒 Child <span class="text-[9px] text-slate-400">(50% Off)</span></span>
+                <button type="button" onclick="adjustDemographics('child', -1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">−</button>
+                <span id="home-child-count" class="w-5 text-center text-xs font-extrabold text-white">0</span>
+                <button type="button" onclick="adjustDemographics('child', 1)" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">+</button>
+              </div>
+            </div>
+
+            <!-- Female Safety Mode Toggle -->
+            <div class="lg:col-span-5 flex items-center justify-between lg:justify-end gap-2">
+              <button type="button" onclick="toggleFemaleSafety()" id="home-female-safety-btn" class="btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-pink-500/20 border border-pink-400/50 text-pink-200 shadow-[0_0_16px_rgba(236,72,153,0.25)]">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-pink-300"></i>
+                <span id="home-female-safety-label">Female Safety Shield: ON</span>
+              </button>
+              <span id="home-total-pill" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-teal-500/15 border border-teal-400/35 text-teal-200">
+                Total: 6 / 25
+              </span>
+            </div>
+          </div>
+
+          <!-- LIVE TRAVEL COST ESTIMATION ACROSS EVERY MODE (ON HOME PAGE!) -->
+          <div class="bg-gradient-to-r from-[#070f24] via-[#0b1633] to-[#071522] border border-[#53b2fe]/30 rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-white">
+                  Live Travel Estimation by Mode (<span id="home-est-dest-name" class="text-[#53b2fe]">Goa</span> • <span id="home-est-group-label" class="text-teal-300">6 Travelers</span>)
+                </span>
+              </div>
+              <div id="home-est-summary-badge" class="text-xs font-extrabold text-amber-300">
+                Est. Total: ₹0 • ₹0 / person
+              </div>
+            </div>
+
+            <!-- Interactive Mode Cost Cards: Bike, EV, Car, Bus, Train, Flight, Package -->
+            <div id="home-mode-estimates-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+              <!-- Populated live by renderHeroHomepage() -->
+            </div>
+          </div>
+
+          <!-- FEMALE TRIP SAFETY SHIELD BANNER (AUTO-SHOWN WHEN FEMALE TRAVELERS > 0 OR SAFETY MODE ON) -->
+          <div id="home-female-safety-card" class="bg-gradient-to-r from-pink-950/45 via-rose-950/35 to-purple-950/40 border border-pink-400/40 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-pink-300">
+                  <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs font-extrabold text-pink-200">WanderLoom Women & Family Safety Shield</h4>
+                  <p id="home-female-safety-sub" class="text-[11px] text-pink-100/80">Special safety routing, verified stays, Pink Cabs & 24/7 SOS active for female travelers.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-extrabold">
+                <a href="tel:1091" class="btn-tactile px-2.5 py-1 rounded-lg bg-pink-600 text-white">Women Helpline 1091</a>
+                <a href="tel:112" class="btn-tactile px-2.5 py-1 rounded-lg bg-rose-600 text-white">SOS 112</a>
+                <button type="button" onclick="shareLiveSafetyTrip()" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-pink-300/30 text-pink-200">Share Live Trip</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-slate-200">
+              <div class="bg-black/35 border border-pink-400/20 rounded-xl p-2">
+                <b class="text-pink-300 block">🚖 Pink Cab / Verified Driver</b>
+                Women-preferred Ola/Uber & well-lit pickup hubs
+              </div>
+              <div class="bg-black/35 border border-pink-400/20 rounded-xl p-2">
+                <b class="text-pink-300 block">🏨 4.5★+ Verified Safe Stays</b>
+                24/7 CCTV, female-friendly OYO & Booking.com hotels
+              </div>
+              <div class="bg-black/35 border border-pink-400/20 rounded-xl p-2">
+                <b class="text-pink-300 block">🚆 Women Coach / Sleeper Sync</b>
+                IRCTC ladies quota & front-row AbhiBus seat alerts
+              </div>
+              <div class="bg-black/35 border border-pink-400/20 rounded-xl p-2">
+                <b class="text-pink-300 block">📡 Offline Dead-Zone Radar</b>
+                Pre-cached police stations & 24/7 hospitals
+              </div>
+            </div>
+          </div>
+
+          <!-- Yatra Special Fares Row + Giant MakeMyTrip Search CTA -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                <i data-lucide="badge-percent" class="w-3.5 h-3.5 text-amber-400"></i> Special Fares:
+              </span>
+              <button type="button" onclick="setSpecialFare('regular')" id="fare-regular" class="fare-pill btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-bold pill-active-blue border">Regular</button>
+              <button type="button" onclick="setSpecialFare('student')" id="fare-student" class="fare-pill btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10">Student (-12%)</button>
+              <button type="button" onclick="setSpecialFare('group25')" id="fare-group25" class="fare-pill btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10">Squad 25 (-20%)</button>
+            </div>
+
+            <button type="button" onclick="submitHeroOTA()" class="btn-mmt-cta px-8 py-3 rounded-2xl text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span>Search & Launch 3D Plan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PERSONALIZED AI TRIP PLANNING FORM ("Let's plan a trip that feels like you.") -->
+    <!-- =================================================================== -->
+    <section id="ai-trip-planner-section" class="max-w-7xl mx-auto w-full px-4 sm:px-8 py-8">
+      <div class="ota-dock rounded-3xl p-5 sm:p-8 border-[#53b2fe]/25 space-y-6 relative overflow-hidden">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#53b2fe] flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> Personalized AI Itinerary Studio
+            </span>
+            <h2 class="font-editorial text-2xl sm:text-4xl font-bold text-white mt-1">
+              Let's plan a trip that feels like you.
+            </h2>
+          </div>
+          <p class="text-xs text-slate-300 max-w-md leading-relaxed">
+            Tell WanderLoom your style, budget, activities, and stay preferences—our AI builds a day-by-day schedule, live map, hotel deals, and expense split in seconds.
+          </p>
+        </div>
+
+        <form id="personalized-ai-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- 1. Destination -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-dest" class="text-[10px] font-bold uppercase tracking-wider text-[#53b2fe] block mb-1">1. Destination</label>
+            <input id="ai-form-dest" type="text" value="Goa" required placeholder="e.g., Manali, Goa, Hampi, Bali..." class="w-full bg-transparent text-sm font-bold text-white focus:outline-none" />
+          </div>
+
+          <!-- 2. Starting Location -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-origin" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">2. Starting Location</label>
+            <input id="ai-form-origin" type="text" value="Hyderabad" required placeholder="e.g., Hyderabad, Bengaluru, Delhi..." class="w-full bg-transparent text-sm font-bold text-white focus:outline-none" />
+          </div>
+
+          <!-- 3. Travel Dates -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">3. Travel Dates</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="ai-form-checkin" type="date" required class="bg-transparent text-xs font-bold text-white focus:outline-none" />
+              <input id="ai-form-checkout" type="date" required class="bg-transparent text-xs font-bold text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- 4. Number of Travelers -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-travelers" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">4. Number of Travelers (1–25)</label>
+            <div class="flex items-center gap-2">
+              <input id="ai-form-travelers" type="number" min="1" max="25" value="4" required class="w-20 bg-slate-950/80 border border-white/15 rounded-lg px-2.5 py-1 text-sm font-extrabold text-white focus:outline-none" />
+              <span id="ai-form-traveler-badge" class="text-xs font-semibold text-teal-300">Group Mode (4 Persons)</span>
+            </div>
+          </div>
+
+          <!-- 5. Budget Range -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-budget" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">5. Budget Range</label>
+            <select id="ai-form-budget" class="w-full bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer">
+              <option value="basic" class="bg-slate-900">Basic • Budget Friendly (₹2,500–₹5,000/p)</option>
+              <option value="medium" selected class="bg-slate-900">Medium • Comfort & Value (₹6,000–₹12,000/p)</option>
+              <option value="high" class="bg-slate-900">High • Premium Luxury (₹15,000+/p)</option>
+            </select>
+          </div>
+
+          <!-- 6. Travel Preferences -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-style" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">6. Travel Preferences</label>
+            <select id="ai-form-style" class="w-full bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer">
+              <option value="Adventure & Water Sports" class="bg-slate-900">Adventure & Water Sports</option>
+              <option value="Relaxed Coastal & Sunset" class="bg-slate-900">Relaxed Coastal & Sunset</option>
+              <option value="Heritage, Temples & Culture" class="bg-slate-900">Heritage, Temples & Culture</option>
+              <option value="Mountain Trekking & Camping" class="bg-slate-900">Mountain Trekking & Camping</option>
+              <option value="Foodie & Local Nightlife" class="bg-slate-900">Foodie & Local Nightlife</option>
+            </select>
+          </div>
+
+          <!-- 7. Preferred Activities -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-activities" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">7. Preferred Activities</label>
+            <input id="ai-form-activities" type="text" value="Scuba Diving, Sunset Kayaking, Local Food" placeholder="e.g., Rafting, Trekking, Temples, Boating..." class="w-full bg-transparent text-xs font-semibold text-white focus:outline-none" />
+          </div>
+
+          <!-- 8. Accommodation Preferences -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-stay" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">8. Accommodation Preferences</label>
+            <select id="ai-form-stay" class="w-full bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer">
+              <option value="OYO Budget / Backpacker Hostel" class="bg-slate-900">OYO Budget / Backpacker Hostel</option>
+              <option value="3-Star Boutique Hotel / OYO Townhouse" selected class="bg-slate-900">3-Star Boutique Hotel / OYO Townhouse</option>
+              <option value="5-Star Luxury Resort / Pool Villa" class="bg-slate-900">5-Star Luxury Resort / Pool Villa</option>
+            </select>
+          </div>
+
+          <!-- 9. Transportation Preferences -->
+          <div class="ota-field-box rounded-2xl p-3.5">
+            <label for="ai-form-transport" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">9. Transportation Preferences</label>
+            <select id="ai-form-transport" class="w-full bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer">
+              <option value="Train" class="bg-slate-900">Train (IRCTC + Ola/Uber Transfer)</option>
+              <option value="Flight" class="bg-slate-900">Flight (Fastest + Airport Cab)</option>
+              <option value="Bus" class="bg-slate-900">AC Sleeper Bus (AbhiBus Sync)</option>
+              <option value="EV" class="bg-slate-900">Electric Vehicle (EV Fast Chargers)</option>
+              <option value="Car" class="bg-slate-900">Private Car / SUV Road Trip</option>
+              <option value="Bike" class="bg-slate-900">Bike Expedition (Ghat Safe)</option>
+              <option value="Package" class="bg-slate-900">All-Inclusive Whole Package</option>
+            </select>
+          </div>
+
+          <!-- Submit Button Row -->
+          <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-teal-400"></i>
+              Generates live 3D map, day-by-day schedule, OYO/Booking.com stays, Ola/Uber/Zomato sync & UPI split.
+            </span>
+            <button type="submit" class="btn-mmt-cta w-full sm:w-auto px-8 py-3.5 rounded-2xl text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Generate Personalized AI Itinerary</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- YATRA + MAKEMYTRIP SUPER OFFERS & COUPONS SECTION                   -->
+    <!-- =================================================================== -->
+    <section id="offers-carousel" class="max-w-7xl mx-auto w-full px-4 sm:px-8 py-10 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#53b2fe]">Exclusive Travel Deals</span>
+          <h2 class="font-editorial text-2xl sm:text-3xl font-bold text-white">Super Offers & Tiered Packages</h2>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 self-start">
+          <button onclick="filterOffers('all')" id="off-all" class="off-tab px-3 py-1 rounded-lg text-xs font-bold pill-active-blue">All Deals</button>
+          <button onclick="filterOffers('packages')" id="off-packages" class="off-tab px-3 py-1 rounded-lg text-xs font-bold text-slate-300">Packages</button>
+          <button onclick="filterOffers('hotels')" id="off-hotels" class="off-tab px-3 py-1 rounded-lg text-xs font-bold text-slate-300">OYO & Hotels</button>
+          <button onclick="filterOffers('rides')" id="off-rides" class="off-tab px-3 py-1 rounded-lg text-xs font-bold text-slate-300">Trains & Cabs</button>
+        </div>
+      </div>
+
+      <div id="offers-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5 perspective-stage">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- FLAGSHIP 3D DESTINATION CARDS                                       -->
+    <!-- =================================================================== -->
+    <section id="popular-destinations" class="max-w-7xl mx-auto w-full px-4 sm:px-8 py-10 pb-16 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-teal-400">Handpicked 3D Experiences</span>
+          <h2 class="font-editorial text-2xl sm:text-3xl font-bold text-white">Explore Iconic Destinations</h2>
+        </div>
+        <p class="text-xs text-slate-400 max-w-md">
+          Click any destination card to open the 3D tilted map, live weather, water & mountain activities, Basic/Medium/High packages, and 25-person UPI split.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 perspective-stage">
+        <!-- Goa -->
+        <div onclick="openWorkspace('goa')" class="card-3d group cursor-pointer rounded-3xl overflow-hidden flex flex-col">
+          <div class="relative h-56 overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80" alt="Goa" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#090e1c] via-transparent to-black/25"></div>
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-black/60 backdrop-blur-md text-teal-300 border border-white/15">Water Sports & Beaches</span>
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/60 text-amber-300">★ 4.9</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <h3 class="font-editorial text-2xl font-bold text-white">Goa Beaches & Water Sports</h3>
+              <p class="text-xs text-slate-400 mt-1">Scuba diving, jet skiing, Portuguese forts, OYO & Taj deals, and sunset beach shacks.</p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+              <span class="text-slate-300 font-semibold">31°C • From ₹3,499/p</span>
+              <span class="text-[#53b2fe] font-extrabold flex items-center gap-1 group-hover:translate-x-1 transition">Open 3D Plan <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hampi -->
+        <div onclick="openWorkspace('hampi')" class="card-3d group cursor-pointer rounded-3xl overflow-hidden flex flex-col">
+          <div class="relative h-56 overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=900&q=80" alt="Hampi" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#090e1c] via-transparent to-black/25"></div>
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-black/60 backdrop-blur-md text-amber-300 border border-white/15">Heritage & EV Highway</span>
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/60 text-amber-300">★ 4.9</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <h3 class="font-editorial text-2xl font-bold text-white">Hampi Heritage & Boulders</h3>
+              <p class="text-xs text-slate-400 mt-1">Stone Chariot ruins, coracle river rides, Matanga sunsets, and 60kW EV fast chargers.</p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+              <span class="text-slate-300 font-semibold">29°C • From ₹2,499/p</span>
+              <span class="text-[#53b2fe] font-extrabold flex items-center gap-1 group-hover:translate-x-1 transition">Open 3D Plan <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ladakh -->
+        <div onclick="openWorkspace('ladakh')" class="card-3d group cursor-pointer rounded-3xl overflow-hidden flex flex-col">
+          <div class="relative h-56 overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&w=900&q=80" alt="Ladakh" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#090e1c] via-transparent to-black/25"></div>
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-black/60 backdrop-blur-md text-sky-300 border border-white/15">High Passes & Offline</span>
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/60 text-amber-300">★ 4.9</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <h3 class="font-editorial text-2xl font-bold text-white">Leh-Ladakh High Passes</h3>
+              <p class="text-xs text-slate-400 mt-1">Khardung La, Pangong Tso camps, ILP permit alerts, and IndexedDB offline map tiles.</p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+              <span class="text-slate-300 font-semibold">11°C • From ₹4,999/p</span>
+              <span class="text-[#53b2fe] font-extrabold flex items-center gap-1 group-hover:translate-x-1 transition">Open 3D Plan <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION B: 3D INTERACTIVE SAAS & OTA WORKSPACE                        -->
+  <!-- ===================================================================== -->
+  <div id="workspace-view" class="hidden">
+
+    <!-- Top Workspace Bar -->
+    <div class="fixed top-0 left-0 right-0 h-14 z-[45] ota-dock border-b border-white/10 px-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="returnToHomepage()" class="btn-tactile flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-[#53b2fe]"></i>
+          <span class="hidden sm:inline">Home</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <i data-lucide="compass" class="w-5 h-5 text-[#53b2fe]"></i>
+          <span class="font-editorial text-xl font-bold tracking-tight text-white">WanderLoom</span>
+        </div>
+        <span id="offline-status-pill" class="hidden items-center gap-1.5 bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-400/50 text-[10px] font-extrabold text-amber-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> OFFLINE
+        </span>
+      </div>
+
+      <!-- Map Layer Switcher -->
+      <div class="hidden md:flex items-center gap-1 bg-slate-950/75 p-1 rounded-xl border border-white/10">
+        <button onclick="setMapMode('dark')" id="btn-map-dark" class="map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold border border-transparent">Dark 3D</button>
+        <button onclick="setMapMode('google')" id="btn-map-google" class="map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold border border-transparent">Google Maps</button>
+        <button onclick="setMapMode('satellite')" id="btn-map-satellite" class="map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold border border-transparent">Satellite</button>
+        <button onclick="setMapMode('offline')" id="btn-map-offline" class="map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold border border-transparent">Offline Map</button>
+      </div>
+
+      <!-- Spatial Controls -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="toggle3DTilt()" id="btn-3d-tilt" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-[#53b2fe] flex items-center gap-1.5">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i>
+          <span id="tilt-label" class="hidden sm:inline">3D Tilt</span>
+        </button>
+
+        <button onclick="downloadOfflineMapPack()" id="btn-download-offline" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/35 text-[11px] font-bold text-teal-200 flex items-center gap-1.5">
+          <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+          <span id="offline-dl-label" class="hidden sm:inline">Save Offline</span>
+        </button>
+
+        <button onclick="toggleAppMode()" id="btn-app-mode" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span id="app-mode-label" class="hidden lg:inline">App Mode</span>
+        </button>
+
+        <button onclick="recenterOnDestination()" title="Focus Map on Destination" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-300 flex items-center gap-1">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+        </button>
+
+        <button onclick="toggleHudPanel()" id="btn-toggle-hud" title="Show/Hide Planner Dock" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-200 flex items-center gap-1">
+          <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Screen 3D Map Canvas -->
+    <div id="map-wrapper">
+      <div id="map-3d-stage">
+        <div id="map" class="w-full h-full z-0"></div>
+      </div>
+      <div id="google-maps-frame-wrap" class="hidden fixed inset-0 z-10 bg-[#050914] pt-14">
+        <iframe id="google-maps-iframe" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
+    <div class="map-vignette"></div>
+
+    <!-- Bottom-Right External Navigation & Destination Locked Badge -->
+    <div class="fixed bottom-4 right-4 z-[40] flex flex-col items-end gap-2">
+      <div id="dest-coord-badge" class="ota-dock px-3.5 py-1.5 rounded-full border-teal-400/40 text-[11px] font-semibold text-teal-200 hidden sm:flex items-center gap-2">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-teal-400"></span>
+        </span>
+        <span id="dest-coord-text">Destination Locked</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="open-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-tactile ota-dock px-3.5 py-2 rounded-xl text-xs font-bold text-white border-white/15 hover:border-[#53b2fe] flex items-center gap-1.5">
+          <i data-lucide="navigation" class="w-3.5 h-3.5 text-[#53b2fe]"></i> Google Maps
+        </a>
+        <a id="open-amaps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-tactile ota-dock px-3.5 py-2 rounded-xl text-xs font-bold text-white border-white/15 hover:border-teal-400 flex items-center gap-1.5">
+          <i data-lucide="map" class="w-3.5 h-3.5 text-teal-400"></i> Apple Maps
+        </a>
+      </div>
+    </div>
+
+    <!-- Floating Left Planner Sidebar -->
+    <div id="sidebar-panel" class="ota-dock flex flex-col overflow-hidden">
+
+      <!-- Destination Hero Header -->
+      <div id="hero-banner" class="relative h-40 shrink-0 overflow-hidden transition-all duration-300 bg-slate-950">
+        <img id="hero-image" src="" alt="Destination" class="w-full h-full object-cover transition-all duration-700 scale-105" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0a1020] via-[#0a1020]/45 to-black/30"></div>
+
+        <div class="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
+          <div id="preset-buttons" class="flex items-center gap-1.5 flex-wrap"></div>
+          <div id="weather-badge" class="flex items-center gap-1.5 bg-black/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-teal-400/35 text-[11px] font-semibold text-teal-200 shrink-0"></div>
+        </div>
+
+        <div class="absolute bottom-2.5 left-3.5 right-3.5">
+          <h1 id="trip-name" class="font-editorial text-2xl font-bold tracking-tight text-white drop-shadow truncate"></h1>
+          <p id="trip-tagline" class="text-[11px] text-slate-300 truncate mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Search + Traveler + Mode Controls -->
+      <div class="px-3.5 py-2.5 border-b border-white/10 space-y-2 bg-[#070d1c]/60">
+        <form id="destination-search-form" class="flex items-center gap-2 bg-slate-950/75 border border-white/15 focus-within:border-[#53b2fe] rounded-xl px-3 py-1.5">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[#53b2fe] shrink-0"></i>
+          <input
+            id="custom-search"
+            type="text"
+            placeholder="Search any destination (Goa, Manali, Tirupati, Tokyo)..."
+            class="bg-transparent text-xs flex-1 focus:outline-none text-slate-100 placeholder:text-slate-400"
+          />
+          <button id="search-btn" type="submit" class="btn-mmt-cta px-3.5 py-1.5 rounded-lg text-[11px] shrink-0">
+            Go
+          </button>
+        </form>
+        <div id="search-feedback" class="hidden text-[11px] text-teal-300 px-1"></div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Traveler</span>
+          <div id="traveler-pills" class="flex gap-1 bg-slate-950/70 p-1 rounded-xl border border-white/10"></div>
+        </div>
+
+        <!-- Male / Female / Child Breakdown Bar (Always accessible in Workspace, Max 25) -->
+        <div id="group-size-bar" class="bg-slate-950/75 border border-white/10 rounded-xl px-2.5 py-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-1 text-[10px]">
+            <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-lg border border-white/10">
+              <span class="text-sky-300 font-bold">👨 M</span>
+              <button type="button" onclick="adjustDemographics('male', -1)" class="w-4 h-4 rounded bg-white/10 font-bold">−</button>
+              <span id="ws-male-count" class="w-4 text-center font-extrabold text-white">3</span>
+              <button type="button" onclick="adjustDemographics('male', 1)" class="w-4 h-4 rounded bg-white/10 font-bold">+</button>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-lg border border-pink-400/25">
+              <span class="text-pink-300 font-bold">👩 F</span>
+              <button type="button" onclick="adjustDemographics('female', -1)" class="w-4 h-4 rounded bg-white/10 font-bold">−</button>
+              <span id="ws-female-count" class="w-4 text-center font-extrabold text-white">3</span>
+              <button type="button" onclick="adjustDemographics('female', 1)" class="w-4 h-4 rounded bg-white/10 font-bold">+</button>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-lg border border-amber-400/25">
+              <span class="text-amber-300 font-bold">🧒 C</span>
+              <button type="button" onclick="adjustDemographics('child', -1)" class="w-4 h-4 rounded bg-white/10 font-bold">−</button>
+              <span id="ws-child-count" class="w-4 text-center font-extrabold text-white">0</span>
+              <button type="button" onclick="adjustDemographics('child', 1)" class="w-4 h-4 rounded bg-white/10 font-bold">+</button>
+            </div>
+            <button type="button" onclick="toggleFemaleSafety()" id="ws-safety-pill" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-500/20 border border-pink-400/45 text-pink-200">
+              🛡️ Safe
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[10px] px-0.5">
+            <span id="group-tier-badge" class="font-bold text-teal-300"></span>
+            <span class="text-slate-400">Child = 50% Fare • Max 25</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Mode</span>
+          <div id="mode-pills" class="flex gap-1 bg-slate-950/70 p-1 rounded-xl border border-white/10 flex-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div id="nav-tabs" class="grid grid-cols-5 border-b border-white/10 text-[11px] font-bold bg-[#070d1c]/70"></div>
+
+      <!-- Scrollable Workspace Content -->
+      <div id="tab-content" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+
+      <!-- AI Travel Assistant & Voice Bar -->
+      <div class="p-2.5 border-t border-white/10 bg-[#070d1c]/85 space-y-1.5">
+        <div id="ai-status" class="hidden text-[11px] text-sky-200 bg-[#008cff]/15 border border-[#53b2fe]/35 rounded-xl px-2.5 py-1.5"></div>
+        <form id="chat-form" class="flex items-center gap-2 bg-slate-950/80 rounded-xl px-2.5 py-1.5 border border-white/10 focus-within:border-[#53b2fe]">
+          <button id="voice-btn" type="button" onclick="toggleVoiceGuide()" title="Voice AI Guide" class="btn-tactile p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-teal-400 shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <input id="chat-input" type="text" placeholder="Ask AI: 'Basic / Medium / High package', 'Water activities', 'Group 12'..." class="bg-transparent text-xs flex-1 focus:outline-none text-slate-100 placeholder:text-slate-400" />
+          <button type="submit" class="btn-mmt-cta p-1.5 rounded-lg shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_GROUP_PERSONS = 25;
+    const MIN_GROUP_PERSONS = 3;
+
+    // =========================================================================
+    // 1. MAKEMYTRIP + YATRA PRODUCT TABS & OFFERS DATA
+    // =========================================================================
+    const HERO_PRODUCTS = [
+      { id: 'Flight', label: 'Flights', icon: 'plane', tag: 'Zero Fee' },
+      { id: 'Hotels', label: 'Hotels', icon: 'bed-double', tag: 'OYO+Booking' },
+      { id: 'Package', label: 'Packages', icon: 'briefcase', tag: 'Basic/Med/High' },
+      { id: 'Train', label: 'Trains', icon: 'train-front', tag: 'IRCTC Sync' },
+      { id: 'Bus', label: 'Buses', icon: 'bus', tag: 'AbhiBus' },
+      { id: 'Car', label: 'Cabs', icon: 'car-taxi-front', tag: 'Ola & Uber' },
+      { id: 'EV', label: 'EV Trip', icon: 'battery-charging', tag: '20% SoC Safe' }
+    ];
+
+    const OTA_OFFERS = [
+      {
+        cat: 'packages', badge: 'TIERED HOLIDAYS', code: 'WANDER3D',
+        title: 'Basic, Medium & High Luxury Packages',
+        desc: 'Compare budget hostel bundles against 5-star resort packages with transport & meals included.',
+        actionLabel: 'Compare Tiers', mode: 'Package', preset: 'goa',
+        grad: 'from-[#008cff]/25 to-teal-500/15 border-[#53b2fe]/35'
+      },
+      {
+        cat: 'hotels', badge: 'OYO × BOOKING.COM', code: 'STAYBEST30',
+        title: 'Flat 30% Off Verified Stays',
+        desc: 'Compare OYO pay-at-hotel rates side-by-side with Booking.com Genius resort deals.',
+        actionLabel: 'Compare Hotels', tab: 'hotels', preset: 'hampi',
+        grad: 'from-rose-500/20 to-amber-500/15 border-rose-400/35'
+      },
+      {
+        cat: 'rides', badge: 'RAIL + LAST-MILE', code: 'SYNC25',
+        title: 'Train/Bus + Ola, Uber & Food Sync',
+        desc: 'Book IRCTC/AbhiBus tickets with instant station cabs, Zomato/Swiggy dining & 25-person UPI splits.',
+        actionLabel: 'Plan Rail + Cab', mode: 'Train', preset: 'ladakh',
+        grad: 'from-purple-500/20 to-teal-500/15 border-purple-400/35'
+      }
+    ];
+
+    // =========================================================================
+    // 2. ACTIVITY & BEAUTY CONTENT TEMPLATES
+    // =========================================================================
+    const ACTIVITY_TEMPLATES = {
+      coastal: [
+        {
+          title: 'Scuba Diving & Snorkeling', category: 'Water Activity', badgeColor: 'bg-teal-500/25 text-teal-200',
+          duration: '2.5 hrs', costINR: 2200,
+          desc: 'Explore vibrant coral reefs and marine life with PADI-certified instructors and underwater GoPro clips.',
+          image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Jet Skiing, Parasailing & Banana Ride', category: 'Water Sports', badgeColor: 'bg-sky-500/25 text-sky-200',
+          duration: '1.5 hrs', costINR: 1500,
+          desc: 'High-adrenaline coastal water sports combo with life jackets, safety boat escort, and beachfront launch.',
+          image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Sunset Kayaking & Dolphin Cruise', category: 'Scenic Water', badgeColor: 'bg-amber-500/25 text-amber-200',
+          duration: '2 hrs', costINR: 900,
+          desc: 'Paddle through calm backwaters or cruise into the golden-hour horizon with live music and snacks.',
+          image: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=500&q=80'
+        }
+      ],
+      mountain: [
+        {
+          title: 'High-Altitude Trekking & Ridge Walk', category: 'Mountain Trek', badgeColor: 'bg-teal-500/25 text-teal-200',
+          duration: '4 hrs', costINR: 800,
+          desc: 'Guided scenic trail through alpine meadows, pine forests, and panoramic snow-peak viewpoints.',
+          image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'River Rafting & Cliff Ziplining', category: 'Water & Thrill', badgeColor: 'bg-sky-500/25 text-sky-200',
+          duration: '2 hrs', costINR: 1400,
+          desc: 'Navigate Grade II–III glacier river rapids with certified safety gear, followed by hot chai by the riverbank.',
+          image: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Stargazing & Bonfire Mountain Camp', category: 'Night Experience', badgeColor: 'bg-purple-500/25 text-purple-200',
+          duration: 'Evening', costINR: 1200,
+          desc: 'Clear-sky Milky Way stargazing, acoustic bonfire session, and warm local mountain dinner.',
+          image: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=500&q=80'
+        }
+      ],
+      heritage: [
+        {
+          title: 'Coracle River Ride & Sunset Viewpoint', category: 'Water & Scenic', badgeColor: 'bg-teal-500/25 text-teal-200',
+          duration: '1.5 hrs', costINR: 500,
+          desc: 'Glide across historic river gorges in a traditional round coracle boat before watching the golden sunset.',
+          image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Guided Temple & Ancient Architecture Walk', category: 'Heritage Tour', badgeColor: 'bg-amber-500/25 text-amber-200',
+          duration: '3 hrs', costINR: 600,
+          desc: 'Uncover centuries-old stone carvings, hidden courtyards, and royal legends with a local historian.',
+          image: 'https://images.unsplash.com/photo-1600100397608-f010f423b971?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Traditional Cultural Show & Local Bazaar', category: 'Culture & Food', badgeColor: 'bg-rose-500/25 text-rose-200',
+          duration: '2 hrs', costINR: 750,
+          desc: 'Experience authentic regional dance, artisan craft markets, and signature heritage street food.',
+          image: 'https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&w=500&q=80'
+        }
+      ],
+      city: [
+        {
+          title: 'Harbor / Lake Boating & Waterfront Walk', category: 'Water Activity', badgeColor: 'bg-teal-500/25 text-teal-200',
+          duration: '1.5 hrs', costINR: 650,
+          desc: 'Relax on an evening lake or harbor boat ride with illuminated skyline reflections and breeze.',
+          image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Signature Street Food & Cafe Hopping', category: 'Food Trail', badgeColor: 'bg-orange-500/25 text-orange-200',
+          duration: '2.5 hrs', costINR: 850,
+          desc: 'Taste the city’s most iconic local dishes, hidden bakeries, and top-rated rooftop cafes.',
+          image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=80'
+        },
+        {
+          title: 'Iconic Landmarks & Nightlife District', category: 'City Highlights', badgeColor: 'bg-sky-500/25 text-sky-200',
+          duration: '3 hrs', costINR: 950,
+          desc: 'Visit the top observation decks, museums, and vibrant evening promenades.',
+          image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=500&q=80'
+        }
+      ]
+    };
+
+    function detectDestinationVibe(name, extractText) {
+      const text = `${name} ${extractText}`.toLowerCase();
+      if (/beach|island|coast|sea|ocean|goa|bali|andaman|maldives|phuket|vizag|visakhapatnam|gokarna|varkala|pondicherry|kochi|kerala|backwater|krabi/.test(text)) return 'coastal';
+      if (/mountain|hill|pass|valley|himalaya|ladakh|leh|manali|shimla|spiti|ooty|munnar|darjeeling|kashmir|sikkim|coorg|araku|rishikesh|nainital|alps/.test(text)) return 'mountain';
+      if (/temple|fort|palace|heritage|unesco|ruins|ancient|hampi|tirupati|jaipur|udaipur|varanasi|agra|mysore|madurai|khajuraho|ayodhya/.test(text)) return 'heritage';
+      return 'city';
+    }
+
+    // =========================================================================
+    // 3. TRAVELER PROFILE, SPECIAL FARES & TIERED PACKAGES (BASIC/MED/HIGH)
+    // =========================================================================
+    function getTravelerProfile() {
+      const fareMult = state.specialFare === 'student' ? 0.88 : state.specialFare === 'group25' ? 0.80 : 1.0;
+      const m = state.maleCount || 0;
+      const f = state.femaleCount || 0;
+      const c = state.childCount || 0;
+      const adults = Math.max(1, m + f);
+      const total = Math.max(1, Math.min(25, m + f + c));
+      // Children pay 50% on tickets/food/activities and share parent rooms
+      const effectivePayUnits = adults + (c * 0.5);
+      const hasFemales = f > 0;
+      const femaleOnly = (f > 0 && m === 0);
+
+      if (state.traveler === 'Solo' || total === 1) {
+        return {
+          members: 1, adults: 1, males: m, females: f, children: c, effectivePayUnits: 1,
+          rooms: 1, hasFemales, femaleOnly,
+          rateTag: femaleOnly ? 'Solo Female • Safe Shield Active' : 'Solo Economy Rate (Lowest)',
+          rateColor: femaleOnly ? 'text-pink-300' : 'text-teal-300',
+          hotelMultiplier: 0.60 * fareMult, travelMultiplier: 0.85 * fareMult, foodMultiplier: 0.75, rideMultiplier: 0.65,
+          stayNote: femaleOnly ? 'Verified female-safe stays, Pink Cab & 24/7 SOS' : 'Hostels, solo pods & budget rides',
+          packageTitle: 'Solo Explorer Tiered Packages', groupVehicleNote: '1 Solo Rider / Seat'
+        };
+      }
+      if (state.traveler === 'Couple' || (total === 2 && c === 0)) {
+        return {
+          members: 2, adults: 2, males: m, females: f, children: c, effectivePayUnits: 2,
+          rooms: 1, hasFemales, femaleOnly,
+          rateTag: femaleOnly ? '2 Females • Safe Duo Shield' : 'Couple Comfort (Higher Rate)',
+          rateColor: femaleOnly ? 'text-pink-300' : 'text-amber-300',
+          hotelMultiplier: 1.45 * fareMult, travelMultiplier: 1.35 * fareMult, foodMultiplier: 1.40, rideMultiplier: 1.35,
+          stayNote: 'Boutique resorts, private AC cabs & romantic dining',
+          packageTitle: 'Couple / Duo Tiered Packages', groupVehicleNote: '1 Private AC Sedan'
+        };
+      }
+
+      const rooms = Math.max(1, Math.ceil(adults / 2));
+      let discountMult = 0.90, tierLabel = 'Squad (10% Off)', vehicleNote = `${Math.ceil(total / 4)} SUV/Cab(s)`;
+      if (total >= 7 && total <= 14) { discountMult = 0.85; tierLabel = 'Tempo Squad (15% Off)'; vehicleNote = '1× 12-14 Seater Tempo Traveller'; }
+      else if (total >= 15) { discountMult = 0.80; tierLabel = 'Mega Group (20% Off)'; vehicleNote = '1× 25-Seater AC Mini-Bus'; }
+
+      return {
+        members: total, adults, males: m, females: f, children: c, effectivePayUnits,
+        rooms, hasFemales, femaleOnly,
+        rateTag: `${tierLabel} • ${m}M ${f}F${c > 0 ? ` ${c}C` : ''}`,
+        rateColor: femaleOnly ? 'text-pink-300' : 'text-[#53b2fe]',
+        hotelMultiplier: discountMult * fareMult, travelMultiplier: discountMult * fareMult,
+        foodMultiplier: total >= 10 ? 0.88 : 0.94, rideMultiplier: discountMult,
+        stayNote: `${rooms} room(s) (${m}M, ${f}F, ${c}C) • ${vehicleNote}`,
+        packageTitle: `Group Tiered Packages (${total} Travelers)`, groupVehicleNote: vehicleNote, tierLabel
+      };
+    }
+
+    // Unified Live Cost Estimator used on BOTH Homepage & Workspace!
+    function calculateLiveEstimate(modeOverride = null) {
+      const trip = getActiveTrip();
+      const activeMode = modeOverride || state.mode;
+      const mCfg = MODE_CONFIG[activeMode] || MODE_CONFIG.EV;
+      const tCfg = getTravelerProfile();
+      const nights = getNights();
+      const tripDays = nights + 1;
+
+      const isTicketMode = (activeMode === 'Train' || activeMode === 'Bus' || activeMode === 'Flight' || activeMode === 'Package');
+      const roadVehicles = activeMode === 'Bike' ? Math.ceil(tCfg.members / 2) : Math.ceil(tCfg.members / 4);
+
+      const travelCostINR = Math.round(
+        (trip.distanceKm * mCfg.costPerKm * (isTicketMode ? tCfg.effectivePayUnits : roadVehicles) + (mCfg.tollCost * (isTicketMode ? 1 : roadVehicles))) * tCfg.travelMultiplier
+      );
+      const stopsCostINR = Math.round(trip.stops.reduce((acc, s) => acc + s.costINR, 0) * tCfg.effectivePayUnits);
+
+      const defaultHotelNightly = Math.round(1800 * tCfg.hotelMultiplier);
+      const activeHotelNightly = state.selectedHotelCostPerNight
+        ? Math.round(state.selectedHotelCostPerNight * tCfg.hotelMultiplier)
+        : defaultHotelNightly;
+      const hotelTotalINR = activeHotelNightly * nights * tCfg.rooms;
+
+      const localCabsNeeded = Math.max(1, Math.ceil(tCfg.members / 4));
+      const rideTierCfg = LOCAL_RIDE_TIERS[state.localRideTier];
+      const foodTierCfg = FOOD_TIERS[state.foodTier];
+      const lastMileTransfer = mCfg.needsLocalCab
+        ? Math.round((state.localRideTier === 'auto' ? trip.lastMileFareAuto : trip.lastMileFareCab) * 2 * localCabsNeeded * tCfg.rideMultiplier)
+        : 0;
+      const localRidesTotalINR = Math.round(lastMileTransfer + (rideTierCfg.perDay * tripDays * localCabsNeeded * tCfg.rideMultiplier));
+      const foodTotalINR = Math.round(foodTierCfg.perPersonDay * tCfg.effectivePayUnits * tripDays * tCfg.foodMultiplier);
+      const localExploringTotal = state.includeLocalEstInBudget ? (localRidesTotalINR + foodTotalINR) : 0;
+
+      const diyTotalINR = travelCostINR + stopsCostINR + hotelTotalINR + localExploringTotal;
+      const finalTotalINR = (activeMode === 'Package' && state.selectedPackage) ? state.selectedPackage.totalPrice : diyTotalINR;
+      const perPersonINR = Math.round(finalTotalINR / tCfg.members);
+
+      return {
+        trip, mCfg, tCfg, nights, tripDays,
+        travelCostINR, stopsCostINR, hotelTotalINR,
+        localRidesTotalINR, foodTotalINR, localCabsNeeded,
+        diyTotalINR, finalTotalINR, perPersonINR
+      };
+    }
+
+    const MODE_CONFIG = {
+      EV: {
+        label: 'EV', routeColor: '#14b8a6', gmapsMode: 'driving', needsLocalCab: false,
+        badge: '⚡ 20% SoC Safe • Fast Chargers Mapped',
+        stopTitlePrefix: '60kW DC Fast Charger & Dhaba',
+        stopNote: 'OCPI Verified Bay (24% → 85% SoC) • Backup charger 11 km away',
+        costPerKm: 1.8, tollCost: 420, avgSpeedKmh: 62, bookingLink: null
+      },
+      Car: {
+        label: 'Car', routeColor: '#008cff', gmapsMode: 'driving', needsLocalCab: false,
+        badge: '🚗 Fuel + FASTag Toll Estimator Active',
+        stopTitlePrefix: 'Highway Fuel & Family Dhaba Stop',
+        stopNote: 'Petrol/Diesel Refuel + FASTag Plaza Buffer • Clean Restrooms',
+        costPerKm: 6.5, tollCost: 580, avgSpeedKmh: 68, bookingLink: null
+      },
+      Bike: {
+        label: 'Bike', routeColor: '#f59e0b', gmapsMode: 'driving', needsLocalCab: false,
+        badge: '🏍️ Ghat Speed Cap (30 km/h) & Rider Stops',
+        stopTitlePrefix: 'Scenic Rider Tea Point & Fuel Stop',
+        stopNote: 'DEM Elevation Penalty Active • Helmet/Gear Check & Puncture Point',
+        costPerKm: 2.6, tollCost: 0, avgSpeedKmh: 48, bookingLink: null
+      },
+      Train: {
+        label: 'Train', routeColor: '#a855f7', gmapsMode: 'transit', needsLocalCab: true,
+        badge: '🚆 IRCTC Live Sync + Ola/Uber Station Transfer',
+        stopTitlePrefix: 'Railway Junction Arrival & Group Transfer',
+        stopNote: '3AC / Vande Bharat Sync • Book Ola/Uber or Tempo to Hotel',
+        costPerKm: 1.4, tollCost: 0, avgSpeedKmh: 65,
+        bookingLink: { label: 'IRCTC Trains ↗', url: 'https://www.irctc.co.in/nget/train-search' }
+      },
+      Bus: {
+        label: 'Bus', routeColor: '#ec4899', gmapsMode: 'transit', needsLocalCab: true,
+        badge: '🚌 AbhiBus Sleeper + Ola/Uber Bus Stand Pickup',
+        stopTitlePrefix: 'Main Bus Stand Arrival & Group Pickup',
+        stopNote: 'AC Sleeper / Volvo Schedule • Last-Mile Drop to Hotel',
+        costPerKm: 1.7, tollCost: 0, avgSpeedKmh: 55,
+        bookingLink: { label: 'AbhiBus Seats ↗', url: 'https://www.abhibus.com/' }
+      },
+      Flight: {
+        label: 'Flight', routeColor: '#06b6d4', gmapsMode: 'transit', needsLocalCab: true,
+        badge: '✈️ 2.5 Hr Airport Buffer + Express Transfer',
+        stopTitlePrefix: 'Airport Terminal Arrival & Express Pickup',
+        stopNote: 'Check-in Buffer Applied • Airport Cab / Group Coach Transfer',
+        costPerKm: 6.2, tollCost: 0, avgSpeedKmh: 550,
+        bookingLink: { label: 'Flights ↗', url: 'https://www.google.com/travel/flights' }
+      },
+      Package: {
+        label: 'Package', routeColor: '#f59e0b', gmapsMode: 'transit', needsLocalCab: true,
+        badge: '🎁 Tiered All-Inclusive Packages (Basic • Medium • High)',
+        stopTitlePrefix: 'Tour Coordinator Pickup & Guided Transfer',
+        stopNote: 'All-in-one bundled transport, hotel, meals & sightseeing included',
+        costPerKm: 2.0, tollCost: 0, avgSpeedKmh: 65, bookingLink: null
+      }
+    };
+
+    const PACKAGE_TIERS = {
+      basic: {
+        id: 'pkg_basic', tier: 'Basic', badge: '🎒 BASIC • Essential Budget',
+        multiplier: 0.75, accent: 'text-emerald-300', border: 'border-emerald-400/35',
+        pillBg: 'bg-emerald-500/15 text-emerald-200',
+        stay: 'OYO Budget / Hostel (AC)', meals: 'Daily Breakfast + Food Guide',
+        localRide: 'Ola Auto / Shared Transfer', activities: 'Viewpoints + 1 Basic Activity',
+        perks: 'Offline Map Pack + UPI Split'
+      },
+      medium: {
+        id: 'pkg_medium', tier: 'Medium', badge: '✨ MEDIUM • Most Popular',
+        multiplier: 1.0, accent: 'text-[#53b2fe]', border: 'border-[#53b2fe]/50',
+        pillBg: 'bg-[#008cff]/20 text-sky-200',
+        stay: '3-Star Boutique / OYO Townhouse', meals: 'Breakfast + Dinner (Top Spots)',
+        localRide: 'Private AC Cab (Ola/Uber)', activities: 'Guided Tour + 2 Activities',
+        perks: 'Free Cancellation + AI Copilot'
+      },
+      high: {
+        id: 'pkg_high', tier: 'High (Premium)', badge: '👑 HIGH • Premium Luxury',
+        multiplier: 1.65, accent: 'text-amber-300', border: 'border-amber-400/55',
+        pillBg: 'bg-amber-500/20 text-amber-200',
+        stay: '5-Star Resort / Private Pool Villa', meals: 'All-Inclusive Gourmet + Fine Dining',
+        localRide: 'Chauffeur Innova / Luxury Coach', activities: 'VIP Skip-the-Line + All Sports',
+        perks: 'Dedicated Captain + Zero-Fee Reschedule'
+      }
+    };
+
+    const PACKAGE_BOOK_URLS = {
+      Bus: 'https://www.abhibus.com/', Train: 'https://www.irctctourism.com/',
+      Flight: 'https://www.makemytrip.com/holidays-india/', EV: 'https://www.booking.com/',
+      Car: 'https://www.booking.com/', Bike: 'https://www.oyorooms.com/'
+    };
+
+    function buildWholePackages(trip, nights) {
+      const tCfg = getTravelerProfile();
+      const selectedTransport = state.packageTransport || 'Train';
+      const baseStay = 1800 * tCfg.hotelMultiplier * nights * tCfg.rooms;
+      const baseFoodAndActs = 1450 * tCfg.foodMultiplier * tCfg.members * (nights + 1);
+      const isTicket = (selectedTransport === 'Bus' || selectedTransport === 'Train' || selectedTransport === 'Flight');
+      const roadVehicles = selectedTransport === 'Bike' ? Math.ceil(tCfg.members / 2) : Math.ceil(tCfg.members / 4);
+      const transportRates = {
+        Bus: trip.distanceKm * 1.65 * 2, Train: trip.distanceKm * 1.45 * 2,
+        Flight: Math.max(4800, trip.distanceKm * 5.2), EV: trip.distanceKm * 1.8 * 2,
+        Car: trip.distanceKm * 6.5 * 2, Bike: trip.distanceKm * 2.6 * 2
+      };
+      const baseTransport = (transportRates[selectedTransport] || transportRates.Train) * (isTicket ? tCfg.members : roadVehicles) * tCfg.travelMultiplier;
+      const baseTotal = baseStay + baseFoodAndActs + baseTransport;
+
+      return Object.values(PACKAGE_TIERS).map((plan) => {
+        const totalPrice = Math.round(baseTotal * plan.multiplier);
+        return {
+          ...plan, transport: selectedTransport, color: plan.border,
+          title: `${trip.cityQuery} ${plan.tier} Package`,
+          totalPrice, perPerson: Math.round(totalPrice / tCfg.members),
+          bookUrl: PACKAGE_BOOK_URLS[selectedTransport] || 'https://www.makemytrip.com/holidays-india/'
+        };
+      });
+    }
+
+    const LOCAL_RIDE_TIERS = {
+      auto: { label: 'Auto / Shared', perDay: 350 },
+      cab: { label: 'Ola / Uber Cab', perDay: 950 },
+      rental: { label: 'Tempo / Full Day', perDay: 1800 }
+    };
+    const FOOD_TIERS = {
+      budget: { label: 'Budget / Local', perPersonDay: 450 },
+      standard: { label: 'Top Restaurants', perPersonDay: 900 },
+      premium: { label: 'Fine Dining', perPersonDay: 1700 }
+    };
+
+    const TRIP_PRESETS = {
+      goa: {
+        id: 'goa', label: 'Goa', cityQuery: 'Goa', name: 'Goa Beaches & Water Sports',
+        routeText: 'Hyderabad → Goa', distanceKm: 660, currency: 'INR',
+        permitOrVisa: 'No Permit Required • Best Season: Oct–Mar',
+        beautyText: 'India’s coastal paradise blending golden palm-fringed beaches, Portuguese heritage forts, turquoise Arabian Sea water sports, vibrant beach shacks, and serene backwater mangroves.',
+        heroImage: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80',
+        galleryImages: [
+          'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80'
+        ],
+        activities: ACTIVITY_TEMPLATES.coastal,
+        weather: '31°C Coastal Breeze', center: [15.5553, 73.7517],
+        lastMileStation: 'Madgaon Railway Station / Dabolim Airport',
+        lastMileFareAuto: 300, lastMileFareCab: 750,
+        hotels: [
+          { id: 'gt1', name: 'OYO Townhouse Calangute Beach', tier: 'Budget Deal', rating: 4.4, oyoPrice: 1599, bookingPrice: 1950, perks: 'Walk to Beach • Free Wi-Fi • AC', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80' },
+          { id: 'gt2', name: 'Taj Fort Aguada Beach Resort', tier: 'Premium Stay', rating: 4.9, oyoPrice: 8900, bookingPrice: 7850, perks: 'Ocean View • Infinity Pool • Breakfast', image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=400&q=80' }
+        ],
+        restaurants: [
+          { name: 'Thalassa Greek Taverna', cuisine: 'Mediterranean & Sunset', rating: 4.8, costForTwo: 1800, dish: 'Souvlaki Platter & Sunset View', lat: 15.6050, lng: 73.7360, image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80' },
+          { name: 'Ritz Classic Panjim', cuisine: 'Authentic Goan Fish Thali', rating: 4.7, costForTwo: 700, dish: 'Kingfish Rava Fry & Goan Curry Thali', lat: 15.4989, lng: 73.8278, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=400&q=80' }
+        ],
+        stops: [
+          { id: 'g1', time: '08:00 AM', title: 'Baga & Calangute Water Sports Hub', type: 'mode_hub', costINR: 1200, rating: 4.7, lat: 15.5553, lng: 73.7517, note: '', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80' },
+          { id: 'g2', time: '02:00 PM', title: 'Aguada Fort & Lighthouse', type: 'attraction', costINR: 100, rating: 4.8, lat: 15.4926, lng: 73.7737, note: '17th-century Portuguese fort overlooking the Arabian Sea', image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=400&q=80' },
+          { id: 'g3', time: '05:30 PM', title: 'Chapora Fort Sunset Point', type: 'attraction', costINR: 0, rating: 4.8, lat: 15.6062, lng: 73.7365, note: 'Iconic Vagator Beach panoramic cliff sunset', image: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=80' }
+        ]
+      },
+      hampi: {
+        id: 'hampi', label: 'Hampi', cityQuery: 'Hampi', name: 'Hampi Heritage & Boulders',
+        routeText: 'Hyderabad → Hampi', distanceKm: 375, currency: 'INR',
+        permitOrVisa: 'No Permit Required • ASI Ticket ₹40 (Online)',
+        beautyText: 'A UNESCO World Heritage site set amidst surreal golden granite boulders and the Tungabhadra River, Hampi is famous for its 14th-century Vijayanagara stone temples, musical pillars, and breathtaking hill sunsets.',
+        heroImage: 'https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=1200&q=80',
+        galleryImages: [
+          'https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1600100397608-f010f423b971?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=500&q=80'
+        ],
+        activities: ACTIVITY_TEMPLATES.heritage,
+        weather: '29°C Sunny', center: [15.3350, 76.4600],
+        lastMileStation: 'Hosapete Junction / Bus Stand (13 km to Hampi)',
+        lastMileFareAuto: 220, lastMileFareCab: 420,
+        hotels: [
+          { id: 'ht1', name: 'OYO Townhouse Hampi Heritage', tier: 'Budget Deal', rating: 4.3, oyoPrice: 1299, bookingPrice: 1650, perks: 'Pay at Hotel • Free Cancellation • AC', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80' },
+          { id: 'ht2', name: 'Hampi Boulders Riverside Resort', tier: 'Premium Stay', rating: 4.8, oyoPrice: 4400, bookingPrice: 3899, perks: 'Genius Discount • EV Charging • Pool', image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=400&q=80' }
+        ],
+        restaurants: [
+          { name: 'Mango Tree Restaurant', cuisine: 'South Indian Thali & Riverside', rating: 4.7, costForTwo: 650, dish: 'Banana Leaf Thali & Mango Lassi', lat: 15.3365, lng: 76.4612, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=400&q=80' },
+          { name: 'Laughing Buddha Cafe', cuisine: 'Continental & Wood-Fired Pizza', rating: 4.6, costForTwo: 800, dish: 'Riverside Shakshuka & Pesto Pasta', lat: 15.3398, lng: 76.4628, image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80' }
+        ],
+        stops: [
+          { id: 'h1', time: '06:30 AM', title: 'Hosapete Transit Hub', type: 'mode_hub', costINR: 450, rating: 4.6, lat: 15.2689, lng: 76.3909, note: '', image: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=400&q=80' },
+          { id: 'h2', time: '11:30 AM', title: 'Vittala Temple & Iconic Stone Chariot', type: 'attraction', costINR: 600, rating: 4.9, lat: 15.3422, lng: 76.4750, note: 'Verified Operational • Electric buggy transfer included', image: 'https://images.unsplash.com/photo-1600100397608-f010f423b971?auto=format&fit=crop&w=400&q=80' },
+          { id: 'h3', time: '05:15 PM', title: 'Matanga Hill Sunset Viewpoint', type: 'attraction', costINR: 0, rating: 4.9, lat: 15.3350, lng: 76.4650, note: '30-min boulder trek • Best panoramic view of Tungabhadra', image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=400&q=80' }
+        ]
+      },
+      ladakh: {
+        id: 'ladakh', label: 'Ladakh', cityQuery: 'Leh', name: 'Leh-Ladakh High Passes',
+        routeText: 'Manali → Leh', distanceKm: 427, currency: 'INR',
+        permitOrVisa: 'Inner Line Permit (ILP) Required • Apply 7 Days Prior',
+        beautyText: 'A breathtaking high-altitude desert crowned by snow-capped Himalayan passes, turquoise glacial lakes like Pangong Tso, centuries-old cliffside monasteries, and crystal-clear starry night skies.',
+        heroImage: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&w=1200&q=80',
+        galleryImages: [
+          'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=500&q=80',
+          'https://images.unsplash.com/photo-1506038634487-60a69ae4b7b1?auto=format&fit=crop&w=500&q=80'
+        ],
+        activities: ACTIVITY_TEMPLATES.mountain,
+        weather: '11°C Crisp Mountain Air', center: [34.1526, 77.5771],
+        lastMileStation: 'Leh Main Bus Stand / Kushok Bakula Airport (4 km)',
+        lastMileFareAuto: 250, lastMileFareCab: 450,
+        hotels: [
+          { id: 'lt1', name: 'OYO Himalayan Rider Residency, Leh', tier: 'Rider Budget', rating: 4.4, oyoPrice: 1499, bookingPrice: 1850, perks: 'Free Bike Parking • Hot Water 24/7', image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=400&q=80' },
+          { id: 'lt2', name: 'The Grand Dragon Ladakh', tier: 'Luxury Mountain', rating: 4.9, oyoPrice: 8200, bookingPrice: 7450, perks: 'Oxygen Support • Heated Rooms • Breakfast', image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=400&q=80' }
+        ],
+        restaurants: [
+          { name: 'The Tibetan Kitchen', cuisine: 'Authentic Ladakhi & Tibetan', rating: 4.8, costForTwo: 900, dish: 'Hot Thukpa, Mutton Momos & Butter Tea', lat: 34.1642, lng: 77.5848, image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=400&q=80' },
+          { name: 'Bon Appetit Leh', cuisine: 'Mountain View Bistro', rating: 4.7, costForTwo: 1100, dish: 'Apricot Crumble & Grilled Trout', lat: 34.1670, lng: 77.5812, image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80' }
+        ],
+        stops: [
+          { id: 'l1', time: '07:00 AM', title: 'Khardung La Pass (17,582 ft)', type: 'mode_hub', costINR: 200, rating: 4.8, lat: 34.2787, lng: 77.6047, note: '', image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=400&q=80' },
+          { id: 'l2', time: '01:30 PM', title: 'Pangong Tso Lakeside Camp', type: 'attraction', costINR: 3500, rating: 4.9, lat: 33.7595, lng: 78.6674, note: 'BSNL/Jio Dead Zone Alert • Offline map tiles pre-loaded', image: 'https://images.unsplash.com/photo-1506038634487-60a69ae4b7b1?auto=format&fit=crop&w=400&q=80' }
+        ]
+      }
+    };
+
+    const today = new Date();
+    const d1 = new Date(today); d1.setDate(today.getDate() + 1);
+    const d2 = new Date(today); d2.setDate(today.getDate() + 3);
+    const fmtDate = (d) => d.toISOString().split('T')[0];
+
+    let state = {
+      view: 'home',
+      heroProduct: 'Flight',
+      specialFare: 'regular',
+      offerFilter: 'all',
+      preset: 'goa',
+      customTrip: null,
+      traveler: 'Group',
+      maleCount: 3,
+      femaleCount: 3,
+      childCount: 0,
+      femaleSafetyMode: true,
+      groupCount: 6,
+      mode: 'EV',
+      tab: 'explore',
+      mapMode: 'dark',
+      tilt3D: true,
+      appMode: false,
+      hudCollapsed: false,
+      checkin: fmtDate(d1),
+      checkout: fmtDate(d2),
+      selectedHotelCostPerNight: 0,
+      selectedHotelName: '',
+      selectedPackage: null,
+      packageTransport: 'Train',
+      travelStyle: 'Adventure & Scenic',
+      accommodationPref: '3-Star Boutique / OYO Townhouse',
+      localRideTier: 'auto',
+      foodTier: 'standard',
+      includeLocalEstInBudget: true
+    };
+
+    function getActiveTrip() { return state.customTrip || TRIP_PRESETS[state.preset]; }
+    function getNights() {
+      const diff = Math.round((new Date(state.checkout) - new Date(state.checkin)) / (1000 * 60 * 60 * 24));
+      return diff > 0 ? diff : 1;
+    }
+
+    // =========================================================================
+    // 4. HOMEPAGE WIDGET & OFFERS RENDERERS
+    // =========================================================================
+    function renderHeroHomepage() {
+      document.getElementById('hero-checkin').value = state.checkin;
+      document.getElementById('hero-checkout').value = state.checkout;
+      const aiIn = document.getElementById('ai-form-checkin');
+      const aiOut = document.getElementById('ai-form-checkout');
+      if (aiIn) aiIn.value = state.checkin;
+      if (aiOut) aiOut.value = state.checkout;
+      const n = getNights();
+      document.getElementById('hero-nights-label').textContent = `${n} Night${n > 1 ? 's' : ''} • ${n + 1} Days`;
+
+      const tCfg = getTravelerProfile();
+      document.getElementById('home-male-count').textContent = state.maleCount;
+      document.getElementById('home-female-count').textContent = state.femaleCount;
+      document.getElementById('home-child-count').textContent = state.childCount;
+      document.getElementById('home-total-pill').textContent = `Total: ${tCfg.members} / 25`;
+      document.getElementById('hero-traveler-select').value = state.traveler;
+      document.getElementById('hero-rate-hint').textContent = tCfg.rateTag;
+
+      // Sync AI form traveler input too
+      const aiTrav = document.getElementById('ai-form-travelers');
+      if (aiTrav) aiTrav.value = tCfg.members;
+
+      // Female Safety Shield Card Visibility & Copy
+      const safetyCard = document.getElementById('home-female-safety-card');
+      const safetyBtn = document.getElementById('home-female-safety-btn');
+      const safetyLbl = document.getElementById('home-female-safety-label');
+      const safetySub = document.getElementById('home-female-safety-sub');
+      const showSafety = state.femaleSafetyMode || state.femaleCount > 0;
+      if (safetyCard) safetyCard.classList.toggle('hidden', !showSafety);
+      if (safetyLbl) safetyLbl.textContent = state.femaleSafetyMode ? 'Female Safety Shield: ON' : 'Female Safety: OFF';
+      if (safetySub) {
+        safetySub.textContent = state.femaleOnly
+          ? `Solo/All-Female Trip (${state.femaleCount} Female) • Priority Women-Safe Hotels, Pink Cab & 24/7 Live Tracking Active.`
+          : state.femaleCount > 0
+          ? `${state.femaleCount} Female + ${state.maleCount} Male${state.childCount > 0 ? ` + ${state.childCount} Child` : ''} • Verified Safe Stays, Ladies Coach & SOS Active.`
+          : 'Safety Shield Ready • Toggle on anytime for verified stays, Pink Cabs & 24/7 SOS.';
+      }
+
+      // Match destination input to preset if typed
+      const toInput = document.getElementById('hero-to-input');
+      const typedDest = toInput ? toInput.value.trim() : 'Goa';
+      const matchedKey = Object.keys(TRIP_PRESETS).find(
+        (k) => TRIP_PRESETS[k].cityQuery.toLowerCase() === typedDest.toLowerCase() || k === typedDest.toLowerCase()
+      );
+      if (matchedKey && !state.customTrip) state.preset = matchedKey;
+      const activeTrip = getActiveTrip();
+      const displayDest = typedDest || activeTrip.cityQuery;
+
+      // Render Live Mode-by-Mode Cost Estimation on Home Page!
+      const modesToCompare = [
+        { id: 'Bike', icon: '🏍️', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}Bike` },
+        { id: 'EV', icon: '⚡', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}EV` },
+        { id: 'Car', icon: '🚗', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}Car` },
+        { id: 'Bus', icon: '🚌', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}Bus` },
+        { id: 'Train', icon: '🚆', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}Train` },
+        { id: 'Flight', icon: '✈️', label: `${state.traveler === 'Solo' ? 'Solo ' : ''}Flight` },
+        { id: 'Package', icon: '🎁', label: 'Package' }
+      ];
+
+      const activeEst = calculateLiveEstimate(state.mode);
+      document.getElementById('home-est-dest-name').textContent = displayDest;
+      document.getElementById('home-est-group-label').textContent = `${tCfg.members}p (${state.maleCount}M, ${state.femaleCount}F${state.childCount > 0 ? `, ${state.childCount}C` : ''})`;
+      document.getElementById('home-est-summary-badge').textContent = `${state.mode} Est: ₹${activeEst.finalTotalINR.toLocaleString('en-IN')} Total • ₹${activeEst.perPersonINR.toLocaleString('en-IN')}/person`;
+
+      document.getElementById('home-mode-estimates-grid').innerHTML = modesToCompare.map((m) => {
+        const est = calculateLiveEstimate(m.id);
+        const isSel = state.mode === m.id;
+        return `
+        <button type="button" onclick="selectHomeEstimateMode('${m.id}')" class="btn-tactile p-2.5 rounded-xl border text-left transition ${
+          isSel ? 'bg-[#008cff]/25 border-[#53b2fe] shadow-[0_0_16px_rgba(0,140,255,0.3)]' : 'bg-slate-950/75 border-white/10 hover:border-white/25'
+        }">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-200">
+            <span>${m.icon} ${m.label}</span>
+          </div>
+          <div class="text-sm font-extrabold ${isSel ? 'text-teal-300' : 'text-white'} mt-1">
+            ₹${est.finalTotalINR.toLocaleString('en-IN')}
+          </div>
+          <div class="text-[10px] text-slate-400">
+            ₹${est.perPersonINR.toLocaleString('en-IN')}/p • ${m.id === 'Package' ? 'All-Incl' : `Travel ₹${est.travelCostINR.toLocaleString('en-IN')}`}
+          </div>
+        </button>`;
+      }).join('');
+
+      document.getElementById('hero-product-tabs').innerHTML = HERO_PRODUCTS.map((p) => {
+        const active = state.heroProduct === p.id;
+        return `
+        <button type="button" onclick="selectHeroProduct('${p.id}')" class="btn-tactile flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl border transition ${
+          active ? 'bg-[#008cff]/20 border-[#53b2fe] text-white shadow-[0_0_16px_rgba(0,140,255,0.25)]' : 'bg-white/[0.03] border-transparent text-slate-400 hover:text-white hover:bg-white/10'
+        }">
+          <i data-lucide="${p.icon}" class="w-4 h-4 mb-1 ${active ? 'text-[#53b2fe]' : 'text-slate-400'}"></i>
+          <span class="text-[11px] font-bold">${p.label}</span>
+          <span class="text-[9px] ${active ? 'text-teal-300' : 'text-slate-500'} truncate max-w-full">${p.tag}</span>
+        </button>`;
+      }).join('');
+
+      const list = state.offerFilter === 'all' ? OTA_OFFERS : OTA_OFFERS.filter((o) => o.cat === state.offerFilter);
+      document.getElementById('offers-grid').innerHTML = list.map((o) => `
+        <div class="card-3d rounded-3xl p-5 bg-gradient-to-br ${o.grad} flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-black/45 text-white border border-white/10">${o.badge}</span>
+              <span class="font-mono text-[11px] font-bold text-amber-300 bg-black/40 px-2 py-0.5 rounded border border-amber-400/30">${o.code}</span>
+            </div>
+            <h3 class="font-editorial text-xl font-bold text-white">${o.title}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">${o.desc}</p>
+          </div>
+          <button onclick="openOfferDeal('${o.preset}', '${o.mode || ''}', '${o.tab || ''}')" class="btn-tactile self-start px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-white flex items-center gap-1.5">
+            ${o.actionLabel} <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#53b2fe]"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    window.selectHomeEstimateMode = (m) => {
+      state.mode = m;
+      state.heroProduct = m;
+      document.getElementById('hero-to-input').addEventListener('input', () => renderHeroHomepage());
+    renderHeroHomepage();
+    };
+
+    window.adjustDemographics = (kind, delta) => {
+      let m = state.maleCount;
+      let f = state.femaleCount;
+      let c = state.childCount;
+      if (kind === 'male') m = Math.max(0, m + delta);
+      if (kind === 'female') f = Math.max(0, f + delta);
+      if (kind === 'child') c = Math.max(0, c + delta);
+
+      // Must keep at least 1 adult (male or female)
+      if (m + f < 1) {
+        if (kind === 'male') m = 1;
+        else f = 1;
+      }
+      // Enforce Max 25 total
+      if (m + f + c > MAX_GROUP_PERSONS) {
+        alert('Maximum 25 persons (Male + Female + Child) are allowed!');
+        return;
+      }
+      state.maleCount = m;
+      state.femaleCount = f;
+      state.childCount = c;
+      const total = m + f + c;
+      state.groupCount = Math.max(3, total);
+      state.traveler = total === 1 ? 'Solo' : (total === 2 && c === 0) ? 'Couple' : 'Group';
+      if (f > 0) state.femaleSafetyMode = true;
+      state.selectedPackage = null;
+      if (state.view === 'home') renderHeroHomepage();
+      else render();
+    };
+
+    window.toggleFemaleSafety = () => {
+      state.femaleSafetyMode = !state.femaleSafetyMode;
+      if (state.view === 'home') renderHeroHomepage();
+      else render();
+    };
+
+    window.shareLiveSafetyTrip = () => {
+      const trip = getActiveTrip();
+      const tCfg = getTravelerProfile();
+      const msg = `🛡️ WanderLoom Female Safety Live Share
+📍 Destination: ${trip.name}
+👩 Travelers: ${state.femaleCount} Female, ${state.maleCount} Male, ${state.childCount} Child
+🗺️ Live Map: https://www.google.com/maps/search/?api=1&query=${trip.center[0]},${trip.center[1]}
+🆘 Emergency: 1091 (Women Helpline) / 112`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(msg).then(() => alert('Safety itinerary & live location link copied! Share with family on WhatsApp.'));
+      }
+    };
+
+    window.selectHeroProduct = (prodId) => {
+      state.heroProduct = prodId;
+      if (MODE_CONFIG[prodId]) state.mode = prodId;
+      renderHeroHomepage();
+    };
+    window.swapHeroCities = () => {
+      const f = document.getElementById('hero-from-input');
+      const t = document.getElementById('hero-to-input');
+      const tmp = f.value; f.value = t.value; t.value = tmp;
+      renderHeroHomepage();
+    };
+    window.onHeroTravelerChange = (val) => {
+      state.traveler = val;
+      if (val === 'Solo') {
+        state.maleCount = state.femaleCount > 0 && state.maleCount === 0 ? 0 : 1;
+        state.femaleCount = state.maleCount === 0 ? 1 : 0;
+        state.childCount = 0;
+      } else if (val === 'Couple') {
+        state.maleCount = 1;
+        state.femaleCount = 1;
+        state.childCount = 0;
+        state.femaleSafetyMode = true;
+      } else {
+        if (state.maleCount + state.femaleCount + state.childCount < 3) {
+          state.maleCount = 3;
+          state.femaleCount = 3;
+          state.childCount = 0;
+          state.groupCount = 6;
+        }
+      }
+      state.selectedPackage = null;
+      renderHeroHomepage();
+    };
+    window.setSpecialFare = (fare) => {
+      state.specialFare = fare;
+      if (fare === 'group25') { state.traveler = 'Group'; state.groupCount = 25; document.getElementById('hero-traveler-select').value = 'Group'; onHeroTravelerChange('Group'); }
+      ['regular', 'student', 'group25'].forEach((id) => {
+        const el = document.getElementById(`fare-${id}`);
+        if (el) el.className = id === fare ? 'fare-pill btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-bold pill-active-blue border' : 'fare-pill btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10';
+      });
+    };
+    window.filterOffers = (cat) => {
+      state.offerFilter = cat;
+      ['all', 'packages', 'hotels', 'rides'].forEach((id) => {
+        const el = document.getElementById(`off-${id}`);
+        if (el) el.className = id === cat ? 'off-tab px-3 py-1 rounded-lg text-xs font-bold pill-active-blue' : 'off-tab px-3 py-1 rounded-lg text-xs font-bold text-slate-300';
+      });
+      renderHeroHomepage();
+    };
+    window.openOfferDeal = (preset, mode, tab) => {
+      openWorkspace(preset, mode || null);
+      if (tab) { state.tab = tab; render(); }
+    };
+    window.submitHeroOTA = () => {
+      const toVal = document.getElementById('hero-to-input').value.trim();
+      const prod = state.heroProduct;
+      const initialMode = prod === 'Hotels' ? 'EV' : prod;
+      const matchedKey = Object.keys(TRIP_PRESETS).find((k) => TRIP_PRESETS[k].cityQuery.toLowerCase() === toVal.toLowerCase() || k === toVal.toLowerCase());
+
+      openWorkspace(matchedKey || 'goa', initialMode);
+      if (prod === 'Hotels') { state.tab = 'hotels'; render(); }
+      else if (prod === 'Package') { state.tab = 'itinerary'; render(); }
+      else if (toVal && !matchedKey) {
+        document.getElementById('custom-search').value = toVal;
+        document.getElementById('destination-search-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    };
+
+    // =========================================================================
+    // 5. WORKSPACE NAVIGATION & DEEP LINKS
+    // =========================================================================
+    let mapInitialized = false;
+
+    window.openWorkspace = (presetId = 'goa', initialMode = null) => {
+      state.view = 'workspace';
+      if (presetId && TRIP_PRESETS[presetId]) { state.customTrip = null; state.preset = presetId; }
+      if (initialMode) {
+        state.mode = initialMode;
+        if (initialMode === 'Package') state.tab = 'itinerary';
+      }
+      document.getElementById('homepage-view').classList.add('hidden');
+      document.getElementById('workspace-view').classList.remove('hidden');
+      document.body.classList.add('workspace-active');
+      if (state.tilt3D) document.body.classList.add('tilt-3d');
+
+      if (!mapInitialized) { initMap(); mapInitialized = true; }
+      render();
+      setTimeout(() => { if (map) { map.invalidateSize(); recenterOnDestination(); } }, 180);
+    };
+
+    window.returnToHomepage = () => {
+      state.view = 'home';
+      document.getElementById('workspace-view').classList.add('hidden');
+      document.getElementById('homepage-view').classList.remove('hidden');
+      document.body.classList.remove('workspace-active', 'tilt-3d');
+      renderHeroHomepage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function buildUberLink(lat, lng, nickname) {
+      return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${lat}&dropoff[longitude]=${lng}&dropoff[nickname]=${encodeURIComponent(nickname)}`;
+    }
+    function buildOlaLink(lat, lng, nickname, category = 'auto') {
+      return `https://book.olacabs.com/?drop_lat=${lat}&drop_lng=${lng}&drop_name=${encodeURIComponent(nickname)}&category=${category}&dsw=yes`;
+    }
+    function buildFoodLinks(cityQuery, restaurantName = '') {
+      const citySlug = cityQuery.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const query = encodeURIComponent(restaurantName ? `${restaurantName} ${cityQuery}` : cityQuery);
+      return {
+        zomatoUrl: restaurantName ? `https://www.zomato.com/${citySlug}/restaurants?q=${encodeURIComponent(restaurantName)}` : `https://www.zomato.com/${citySlug}`,
+        swiggyUrl: `https://www.swiggy.com/search?query=${query}`
+      };
+    }
+    function buildHotelLinks(cityQuery) {
+      const tCfg = getTravelerProfile();
+      const encodedCity = encodeURIComponent(cityQuery);
+      const oyoSlug = cityQuery.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodedCity}&checkin=${state.checkin}&checkout=${state.checkout}&group_adults=${tCfg.members}&no_rooms=${tCfg.rooms}&selected_currency=INR&order=price`;
+      const [y1, m1, day1] = state.checkin.split('-');
+      const [y2, m2, day2] = state.checkout.split('-');
+      const oyoUrl = `https://www.oyorooms.com/hotels-in-${oyoSlug}/?checkin=${day1}%2F${m1}%2F${y1}&checkout=${day2}%2F${m2}%2F${y2}&guests=${tCfg.members}&rooms=${tCfg.rooms}`;
+      return { bookingUrl, oyoUrl };
+    }
+
+    // =========================================================================
+    // 6. REAL PLACE BEAUTY & WIKIMEDIA PHOTO FETCHER
+    // =========================================================================
+    async function fetchRealPlaceBeautyAndImages(placeName) {
+      let beautyText = `${placeName} is a captivating travel destination known for its scenic landscapes, local culture, iconic landmarks, and memorable outdoor experiences.`;
+      let heroImage = '';
+      const gallery = [];
+
+      try {
+        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(placeName)}`);
+        if (wikiRes.ok) {
+          const wiki = await wikiRes.json();
+          if (wiki.extract && wiki.extract.length > 40) beautyText = wiki.extract;
+          if (wiki.originalimage && wiki.originalimage.source) { heroImage = wiki.originalimage.source; gallery.push(wiki.originalimage.source); }
+          else if (wiki.thumbnail && wiki.thumbnail.source) { heroImage = wiki.thumbnail.source; gallery.push(wiki.thumbnail.source); }
+        }
+      } catch (_) {}
+
+      try {
+        const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(placeName + ' tourism OR view OR landscape')}&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
+        const cRes = await fetch(commonsUrl);
+        if (cRes.ok) {
+          const cData = await cRes.json();
+          const pages = cData.query && cData.query.pages ? Object.values(cData.query.pages) : [];
+          for (const p of pages) {
+            const info = p.imageinfo && p.imageinfo[0];
+            const imgUrl = info && (info.thumburl || info.url);
+            if (!imgUrl) continue;
+            const lower = imgUrl.toLowerCase();
+            if (lower.includes('.svg') || lower.includes('.pdf') || lower.includes('.ogg') || lower.includes('.webm') || lower.includes('map') || lower.includes('flag') || lower.includes('locator')) continue;
+            if (!heroImage) heroImage = imgUrl;
+            if (!gallery.includes(imgUrl) && gallery.length < 4) gallery.push(imgUrl);
+          }
+        }
+      } catch (_) {}
+
+      if (!heroImage) heroImage = 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80';
+      if (gallery.length === 0) gallery.push(heroImage);
+      return { beautyText, heroImage, gallery };
+    }
+
+    // =========================================================================
+    // 7. INDEXEDDB OFFLINE CACHE & 3D LEAFLET MAP
+    // =========================================================================
+    const DB_NAME = 'WanderLoomOfflineDB', TILE_STORE = 'tiles', TRIP_STORE = 'trips';
+    function openOfflineDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(TILE_STORE)) db.createObjectStore(TILE_STORE);
+          if (!db.objectStoreNames.contains(TRIP_STORE)) db.createObjectStore(TRIP_STORE);
+        };
+        req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveTileToDB(key, blob) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(TILE_STORE, 'readwrite');
+        tx.objectStore(TILE_STORE).put(blob, key);
+        tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function getTileFromDB(key) {
+      const db = await openOfflineDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(TILE_STORE, 'readonly');
+        const req = tx.objectStore(TILE_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null); req.onerror = () => resolve(null);
+      });
+    }
+    async function saveTripToOfflineDB(trip) {
+      const db = await openOfflineDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(TRIP_STORE, 'readwrite');
+        tx.objectStore(TRIP_STORE).put(trip, 'last_saved_trip');
+        tx.oncomplete = () => resolve();
+      });
+    }
+    const OfflineCachedTileLayer = L.TileLayer.extend({
+      createTile: function (coords, done) {
+        const tile = document.createElement('img'); tile.alt = '';
+        const key = `${coords.z}/${coords.x}/${coords.y}`;
+        const url = `https://tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png`;
+        getTileFromDB(key).then((blob) => {
+          if (blob) { tile.src = URL.createObjectURL(blob); done(null, tile); }
+          else if (navigator.onLine) {
+            fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+              saveTileToDB(key, b).catch(() => {}); tile.src = URL.createObjectURL(b); done(null, tile);
+            }).catch(() => { tile.src = createOfflineGridFallback(coords); done(null, tile); });
+          } else { tile.src = createOfflineGridFallback(coords); done(null, tile); }
+        });
+        return tile;
+      }
+    });
+    function createOfflineGridFallback(coords) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#050914'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#1e293b'; ctx.strokeRect(0, 0, 256, 256);
+      ctx.fillStyle = '#334155'; ctx.font = '11px monospace'; ctx.fillText(`OFFLINE GRID z${coords.z}`, 14, 24);
+      return c.toDataURL();
+    }
+
+    let map = null, tileLayers = {}, activeTileLayer = null, markersGroup = null, routeLayer = null;
+
+    function initMap() {
+      map = L.map('map', { zoomControl: false, zoomSnap: 0.25 }).setView([15.5553, 73.7517], 11);
+      L.control.zoom({ position: 'bottomleft' }).addTo(map);
+      tileLayers = {
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }),
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: '© Esri' }),
+        offline: new OfflineCachedTileLayer('', { maxZoom: 17, attribution: 'WanderLoom Offline Cache' })
+      };
+      activeTileLayer = tileLayers.dark.addTo(map);
+      markersGroup = L.featureGroup().addTo(map);
+    }
+
+    window.toggle3DTilt = () => {
+      state.tilt3D = !state.tilt3D;
+      document.body.classList.toggle('tilt-3d', state.tilt3D);
+      document.getElementById('tilt-label').textContent = state.tilt3D ? '3D Tilt' : 'Flat Map';
+      setTimeout(() => { if (map) map.invalidateSize(); }, 400);
+    };
+    window.toggleHudPanel = () => {
+      state.hudCollapsed = !state.hudCollapsed;
+      document.body.classList.toggle('hud-collapsed', state.hudCollapsed);
+    };
+    window.setMapMode = (mode) => {
+      state.mapMode = mode;
+      const gWrap = document.getElementById('google-maps-frame-wrap');
+      if (mode === 'google') { gWrap.classList.remove('hidden'); updateGoogleMapsIframe(); }
+      else {
+        gWrap.classList.add('hidden');
+        if (map) {
+          if (activeTileLayer) map.removeLayer(activeTileLayer);
+          activeTileLayer = tileLayers[mode] || tileLayers.dark;
+          activeTileLayer.addTo(map);
+          setTimeout(() => map.invalidateSize(), 100);
+        }
+      }
+      ['dark', 'google', 'satellite', 'offline'].forEach((m) => {
+        const btn = document.getElementById(`btn-map-${m}`);
+        if (!btn) return;
+        btn.className = m === mode
+          ? 'map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold pill-active-blue border'
+          : 'map-mode-btn btn-tactile px-3 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-white/10 border border-transparent';
+      });
+    };
+    function updateGoogleMapsIframe() {
+      const trip = getActiveTrip();
+      const target = trip.stops[trip.stops.length - 1] || { lat: trip.center[0], lng: trip.center[1] };
+      document.getElementById('google-maps-iframe').src = `https://maps.google.com/maps?q=${target.lat},${target.lng}&z=12&output=embed`;
+    }
+    window.toggleAppMode = () => {
+      state.appMode = !state.appMode;
+      document.body.classList.toggle('app-mode', state.appMode);
+      document.getElementById('app-mode-label').textContent = state.appMode ? 'Full Dock' : 'App Mode';
+      setTimeout(() => { if (map) { map.invalidateSize(); recenterOnDestination(); } }, 320);
+    };
+    function latLngToTile(lat, lon, zoom) {
+      return {
+        x: Math.floor(((lon + 180) / 360) * Math.pow(2, zoom)),
+        y: Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, zoom))
+      };
+    }
+    window.downloadOfflineMapPack = async () => {
+      const trip = getActiveTrip();
+      const label = document.getElementById('offline-dl-label');
+      label.textContent = 'Caching...';
+      await saveTripToOfflineDB(trip);
+      let cachedCount = 0;
+      for (const z of [10, 11, 12]) {
+        const c = latLngToTile(trip.center[0], trip.center[1], z);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            try {
+              const res = await fetch(`https://tile.openstreetmap.org/${z}/${c.x + dx}/${c.y + dy}.png`);
+              if (res.ok) { await saveTileToDB(`${z}/${c.x + dx}/${c.y + dy}`, await res.blob()); cachedCount++; }
+            } catch (_) {}
+          }
+        }
+      }
+      label.textContent = `Saved (${cachedCount})`;
+      showAIStatus(`Offline pack cached for ${trip.name} (${cachedCount} tiles).`);
+      setTimeout(() => { label.textContent = 'Save Offline'; }, 3500);
+    };
+
+    // =========================================================================
+    // 8. LIVE DESTINATION SEARCH
+    // =========================================================================
+    document.getElementById('destination-search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const query = document.getElementById('custom-search').value.trim();
+      if (!query) return;
+      const feedback = document.getElementById('search-feedback');
+      const btn = document.getElementById('search-btn');
+      feedback.textContent = `Fetching real photos, beauty & activities for "${query}"...`;
+      feedback.classList.remove('hidden');
+      btn.textContent = '...'; btn.disabled = true;
+
+      try {
+        const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+        const geoData = await geoRes.json();
+        if (!geoData || geoData.length === 0) {
+          feedback.textContent = `Could not find "${query}". Try adding state or country.`;
+          return;
+        }
+        const place = geoData[0];
+        const destLat = parseFloat(place.lat), destLng = parseFloat(place.lon);
+        const shortName = place.display_name.split(',')[0].trim();
+        const regionName = place.display_name.split(',').slice(1, 3).join(',').trim();
+
+        const [weatherStr, media] = await Promise.all([
+          fetch(`https://api.open-meteo.com/v1/forecast?latitude=${destLat}&longitude=${destLng}&current_weather=true`)
+            .then((r) => r.json())
+            .then((w) => w.current_weather ? `${Math.round(w.current_weather.temperature)}°C • Wind ${Math.round(w.current_weather.windspeed)} km/h` : '27°C Live')
+            .catch(() => '27°C Live'),
+          fetchRealPlaceBeautyAndImages(shortName)
+        ]);
+
+        const vibe = detectDestinationVibe(shortName + ' ' + regionName, media.beautyText);
+        const activities = ACTIVITY_TEMPLATES[vibe];
+        const isIndia = place.display_name.toLowerCase().includes('india');
+
+        state.selectedHotelCostPerNight = 0; state.selectedHotelName = ''; state.selectedPackage = null;
+        state.customTrip = {
+          id: 'custom', label: shortName, cityQuery: shortName,
+          name: `${shortName}`, routeText: `${regionName || 'Custom Destination'}`,
+          distanceKm: isIndia ? 360 : 3800, currency: isIndia ? 'INR' : 'USD',
+          permitOrVisa: isIndia ? 'Domestic India • Check Local Entry / Temple Timings' : 'International • Verify eVisa / Passport 6-Month Rule',
+          beautyText: media.beautyText, heroImage: media.heroImage, galleryImages: media.gallery,
+          activities, weather: weatherStr, center: [destLat, destLng],
+          lastMileStation: `${shortName} Railway Station / Central Bus Stand`,
+          lastMileFareAuto: 180, lastMileFareCab: 350,
+          hotels: [
+            { id: 'ch1', name: `OYO Flagship ${shortName} Central`, tier: 'Budget Deal', rating: 4.3, oyoPrice: 1350, bookingPrice: 1720, perks: 'Pay at Hotel • Free Cancellation • AC', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80' },
+            { id: 'ch2', name: `${shortName} Grand Boutique Resort`, tier: 'Premium Stay', rating: 4.8, oyoPrice: 4600, bookingPrice: 3950, perks: 'Booking.com Best Rate • Breakfast', image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=400&q=80' }
+          ],
+          restaurants: [
+            { name: `${shortName} Spice & Heritage Kitchen`, cuisine: 'Authentic Regional & Indian', rating: 4.7, costForTwo: 750, dish: 'Signature Local Thali & Biryani', lat: destLat + 0.008, lng: destLng + 0.008, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=400&q=80' },
+            { name: `The ${shortName} Roastery & Bistro`, cuisine: 'Cafe & Continental', rating: 4.6, costForTwo: 900, dish: 'Artisan Coffee & Wood-Fired Pizza', lat: destLat - 0.007, lng: destLng + 0.009, image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80' }
+          ],
+          stops: [
+            { id: 'c1', time: '09:00 AM', title: `${shortName} Arrival Hub`, type: 'mode_hub', costINR: 350, rating: 4.7, lat: destLat - 0.016, lng: destLng - 0.014, note: '', image: media.gallery[0] || media.heroImage },
+            { id: 'c2', time: '12:00 PM', title: `${shortName} — ${activities[0].title}`, type: 'attraction', costINR: activities[0].costINR, rating: 4.9, lat: destLat, lng: destLng, note: activities[0].desc, image: activities[0].image },
+            { id: 'c3', time: '04:30 PM', title: `${shortName} — ${activities[1].title}`, type: 'attraction', costINR: activities[1].costINR, rating: 4.8, lat: destLat + 0.014, lng: destLng + 0.016, note: activities[1].desc, image: activities[1].image }
+          ]
+        };
+        if (state.mode !== 'Package') state.tab = 'explore';
+        feedback.textContent = `Loaded real photos, beauty & ${vibe} activities for ${shortName}!`;
+        setTimeout(() => feedback.classList.add('hidden'), 4000);
+        render();
+        speakText(`Showing the beauty and top things to do in ${shortName}.`);
+      } catch (err) {
+        feedback.textContent = 'Search failed. Check internet connection.';
+      } finally {
+        btn.textContent = 'Go'; btn.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // 9. MAP RENDERING
+    // =========================================================================
+    async function renderMap(trip) {
+      if (!map || !markersGroup) return;
+      const mCfg = MODE_CONFIG[state.mode];
+      const tCfg = getTravelerProfile();
+      markersGroup.clearLayers();
+      if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+      const coords = [];
+      trip.stops.forEach((s, idx) => {
+        coords.push([s.lat, s.lng]);
+        const isDest = idx === trip.stops.length - 1;
+        const grad = s.type === 'mode_hub'
+          ? `linear-gradient(135deg, ${mCfg.routeColor}, #0f172a)`
+          : isDest
+          ? 'linear-gradient(135deg, #f59e0b, #e11d48)'
+          : 'linear-gradient(135deg, #008cff, #14b8a6)';
+        const displayTitle = s.type === 'mode_hub' ? `${mCfg.stopTitlePrefix}` : s.title;
+        const displayNote = s.type === 'mode_hub' ? mCfg.stopNote : s.note;
+
+        const iconHtml = `
+          <div class="pin-3d-wrap" style="animation-delay:${idx * 0.3}s;">
+            ${isDest ? `<div class="pulse-ring" style="position:absolute;top:-3px;width:40px;height:40px;border-radius:9999px;background:rgba(245,158,11,0.45);"></div>` : ''}
+            <div class="pin-3d-orb" style="background:${grad};">${idx + 1}</div>
+            <div class="pin-3d-shadow"></div>
+          </div>`;
+
+        const marker = L.marker([s.lat, s.lng], {
+          icon: L.divIcon({ html: iconHtml, className: '', iconSize: [34, 46], iconAnchor: [17, 36] })
+        }).bindPopup(`
+          <div style="width:210px;">
+            <img src="${s.image}" style="width:100%;height:84px;object-fit:cover;border-radius:10px;margin-bottom:6px;" />
+            <div style="font-weight:700;font-size:13px;">${displayTitle}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">${displayNote}</div>
+            <div style="display:flex;gap:6px;">
+              <a href="${buildUberLink(s.lat, s.lng, displayTitle)}" target="_blank" style="flex:1;text-align:center;background:#000;color:#fff;padding:5px;border-radius:8px;font-size:10px;font-weight:700;border:1px solid #334155;">Uber ↗</a>
+              <a href="${buildOlaLink(s.lat, s.lng, displayTitle)}" target="_blank" style="flex:1;text-align:center;background:#a3e635;color:#000;padding:5px;border-radius:8px;font-size:10px;font-weight:700;">Ola ↗</a>
+            </div>
+          </div>
+        `);
+        markersGroup.addLayer(marker);
+      });
+
+      if (coords.length > 1) {
+        if (state.mode === 'Flight' || state.mode === 'Train' || state.mode === 'Package') {
+          routeLayer = L.polyline(coords, { color: mCfg.routeColor, weight: 4, dashArray: '10, 8' }).addTo(map);
+        } else {
+          try {
+            const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${trip.stops.map((s) => `${s.lng},${s.lat}`).join(';')}?overview=full&geometries=geojson`);
+            const data = await res.json();
+            if (data.routes && data.routes[0]) {
+              routeLayer = L.geoJSON(data.routes[0].geometry, { style: { color: mCfg.routeColor, weight: 4, opacity: 0.92 } }).addTo(map);
+            } else throw new Error();
+          } catch (_) {
+            routeLayer = L.polyline(coords, { color: mCfg.routeColor, weight: 4, dashArray: '8, 8' }).addTo(map);
+          }
+        }
+      }
+      map.invalidateSize(); recenterOnDestination();
+      const origin = trip.stops[0], dest = trip.stops[trip.stops.length - 1];
+      const waypoints = trip.stops.slice(1, -1).map((s) => `${s.lat}%2C${s.lng}`).join('%7C');
+      document.getElementById('open-gmaps-link').href = trip.stops.length > 1
+        ? `https://www.google.com/maps/dir/?api=1&origin=${origin.lat}%2C${origin.lng}&destination=${dest.lat}%2C${dest.lng}&travelmode=${mCfg.gmapsMode}${waypoints ? `&waypoints=${waypoints}` : ''}`
+        : `https://www.google.com/maps/search/?api=1&query=${dest.lat}%2C${dest.lng}`;
+      document.getElementById('open-amaps-link').href = `https://maps.apple.com/?daddr=${dest.lat},${dest.lng}&dirflg=${mCfg.gmapsMode === 'transit' ? 'r' : 'd'}`;
+      document.getElementById('dest-coord-text').textContent = `Destination Locked • ${trip.name} (${tCfg.members}p)`;
+      if (state.mapMode === 'google') updateGoogleMapsIframe();
+    }
+
+    window.recenterOnDestination = () => {
+      if (!map || !markersGroup) return;
+      const trip = getActiveTrip();
+      const padLeft = window.innerWidth >= 1024 && !state.hudCollapsed ? 485 : 60;
+      if (markersGroup.getLayers().length > 1) {
+        map.fitBounds(markersGroup.getBounds(), { paddingTopLeft: [padLeft, 90], paddingBottomRight: [60, 90], maxZoom: 13.5 });
+      } else if (trip.center) {
+        map.setView(trip.center, 12);
+      }
+    };
+    window.flyToStop = (lat, lng) => {
+      if (state.mapMode === 'google') document.getElementById('google-maps-iframe').src = `https://maps.google.com/maps?q=${lat},${lng}&z=15&output=embed`;
+      else if (map) map.flyTo([lat, lng], 14, { duration: 1.1 });
+    };
+
+    // =========================================================================
+    // 10. VOICE-FIRST AI GUIDE & WORKSPACE RENDER
+    // =========================================================================
+    let recognition = null, isListening = false;
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'en-IN'; u.rate = 1.03;
+        window.speechSynthesis.speak(u);
+      }
+    }
+    function showAIStatus(msg) {
+      const el = document.getElementById('ai-status');
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5500);
+    }
+    function handleAICommand(cmd) {
+      const l = cmd.toLowerCase();
+      const numMatch = l.match(/\b(\d{1,2})\b/);
+      if (l.includes('3d') || l.includes('tilt')) { toggle3DTilt(); speakText(state.tilt3D ? '3D perspective enabled.' : 'Flat map view enabled.'); }
+      else if (l.includes('basic') || l.includes('medium') || l.includes('high') || l.includes('premium') || l.includes('package')) {
+        setMode('Package'); speakText('Opened Basic, Medium, and High Premium package plans.');
+      }
+      else if (l.includes('group') || l.includes('person')) {
+        state.traveler = 'Group';
+        if (numMatch) setGroupCount(parseInt(numMatch[1], 10)); else render();
+        speakText(`Group updated to ${state.groupCount} persons.`);
+      }
+      else if (l.includes('solo')) { setTraveler('Solo'); speakText('Switched to Solo mode.'); }
+      else if (l.includes('couple')) { setTraveler('Couple'); speakText('Switched to Couple mode.'); }
+      else if (l.includes('water') || l.includes('beauty') || l.includes('activity') || l.includes('explore')) { setTab('explore'); speakText('Showing beauty and top activities.'); }
+      else if (l.includes('ola') || l.includes('uber') || l.includes('food')) { setTab('local'); speakText('Opened Ola, Uber, Zomato, and Swiggy.'); }
+      else if (l.includes('hotel') || l.includes('oyo')) { setTab('hotels'); speakText('Opened OYO and Booking.com hotels.'); }
+      else if (l.includes('train')) { setMode('Train'); speakText('Switched to Train mode.'); }
+      else if (l.includes('bus')) { setMode('Bus'); speakText('Switched to Bus mode.'); }
+      else if (l.includes('flight')) { setMode('Flight'); speakText('Switched to Flight mode.'); }
+      else if (l.includes('bike')) { setMode('Bike'); speakText('Switched to Bike mode.'); }
+      else if (l.includes('car')) { setMode('Car'); speakText('Switched to Car mode.'); }
+      else if (l.includes('ev')) { setMode('EV'); speakText('Switched to EV mode.'); }
+      else if (l.includes('google map')) { setMapMode('google'); speakText('Switched to Google Maps.'); }
+      else { showAIStatus(`Active: ${state.traveler} (${getTravelerProfile().members}p) • ${state.mode} Mode`); }
+    }
+    window.toggleVoiceGuide = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showAIStatus('Voice not supported in this browser.'); return; }
+      if (isListening && recognition) { recognition.stop(); return; }
+      recognition = new SR(); recognition.lang = 'en-IN'; recognition.interimResults = false;
+      const btn = document.getElementById('voice-btn');
+      recognition.onstart = () => { isListening = true; btn.classList.add('bg-red-600', 'text-white', 'animate-pulse'); showAIStatus('Listening... Say "Basic", "Medium", "High package", or "Group 10".'); };
+      recognition.onresult = (e) => { const t = e.results[0][0].transcript; document.getElementById('chat-input').value = t; handleAICommand(t); };
+      recognition.onend = () => { isListening = false; btn.classList.remove('bg-red-600', 'text-white', 'animate-pulse'); };
+      recognition.start();
+    };
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input.value.trim()) return;
+      handleAICommand(input.value.trim()); input.value = '';
+    });
+
+    window.setGroupCount = (val) => {
+      let n = parseInt(val, 10);
+      if (isNaN(n)) n = 4;
+      if (n > MAX_GROUP_PERSONS) { n = MAX_GROUP_PERSONS; showAIStatus('Maximum 25 persons are allowed in Group mode!'); }
+      else if (n < MIN_GROUP_PERSONS) { n = MIN_GROUP_PERSONS; showAIStatus('Minimum 3 persons for Group mode.'); }
+      state.groupCount = n; state.selectedPackage = null; render();
+    };
+    window.adjustGroupCount = (delta) => setGroupCount(state.groupCount + delta);
+
+    window.copySplitSummary = (tripName, members, totalINR, perPersonINR) => {
+      const text = `🧭 WanderLoom Split — ${tripName}\n👥 Group: ${members} Persons\n💰 Total: ₹${totalINR.toLocaleString('en-IN')}\n💸 Per Person: ₹${perPersonINR.toLocaleString('en-IN')}\n📲 UPI: upi://pay?pa=sankeerth@upi&pn=WanderLoomSplit&am=${perPersonINR}&cu=INR`;
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showAIStatus('Copied group money distribution to clipboard!'));
+    };
+
+    function render() {
+      const trip = getActiveTrip();
+      const mCfg = MODE_CONFIG[state.mode];
+      const tCfg = getTravelerProfile();
+      const nights = getNights();
+      const tripDays = nights + 1;
+
+      const isTicketMode = (state.mode === 'Train' || state.mode === 'Bus' || state.mode === 'Flight' || state.mode === 'Package');
+      const roadVehicles = state.mode === 'Bike' ? Math.ceil(tCfg.members / 2) : Math.ceil(tCfg.members / 4);
+      const travelCostINR = Math.round(
+        (trip.distanceKm * mCfg.costPerKm * (isTicketMode ? tCfg.effectivePayUnits : roadVehicles) + (mCfg.tollCost * (isTicketMode ? 1 : roadVehicles))) * tCfg.travelMultiplier
+      );
+      const stopsCostINR = Math.round(trip.stops.reduce((acc, s) => acc + s.costINR, 0) * tCfg.effectivePayUnits);
+
+      const defaultHotelNightly = Math.round(1800 * tCfg.hotelMultiplier);
+      const activeHotelNightly = state.selectedHotelCostPerNight
+        ? Math.round(state.selectedHotelCostPerNight * tCfg.hotelMultiplier)
+        : defaultHotelNightly;
+      const hotelTotalINR = activeHotelNightly * nights * tCfg.rooms;
+
+      const localCabsNeeded = Math.max(1, Math.ceil(tCfg.members / 4));
+      const rideTierCfg = LOCAL_RIDE_TIERS[state.localRideTier];
+      const foodTierCfg = FOOD_TIERS[state.foodTier];
+      const lastMileTransfer = mCfg.needsLocalCab
+        ? Math.round((state.localRideTier === 'auto' ? trip.lastMileFareAuto : trip.lastMileFareCab) * 2 * localCabsNeeded * tCfg.rideMultiplier)
+        : 0;
+      const localRidesTotalINR = Math.round(lastMileTransfer + (rideTierCfg.perDay * tripDays * localCabsNeeded * tCfg.rideMultiplier));
+      const foodTotalINR = Math.round(foodTierCfg.perPersonDay * tCfg.effectivePayUnits * tripDays * tCfg.foodMultiplier);
+      const localExploringTotal = state.includeLocalEstInBudget ? (localRidesTotalINR + foodTotalINR) : 0;
+
+      const diyTotalINR = travelCostINR + stopsCostINR + hotelTotalINR + localExploringTotal;
+      const finalTotalINR = (state.mode === 'Package' && state.selectedPackage) ? state.selectedPackage.totalPrice : diyTotalINR;
+      const perPersonINR = Math.round(finalTotalINR / tCfg.members);
+      const wholePackages = buildWholePackages(trip, nights);
+
+      // Hero Banner
+      const heroImgEl = document.getElementById('hero-image');
+      heroImgEl.src = trip.heroImage;
+      heroImgEl.onerror = () => { heroImgEl.src = 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80'; };
+      document.getElementById('weather-badge').innerHTML = `<i data-lucide="sun" class="w-3 h-3"></i> ${trip.weather}`;
+      document.getElementById('trip-name').textContent = trip.name;
+      document.getElementById('trip-tagline').textContent = `${state.traveler} (${tCfg.members}p) • ${state.mode} Mode • ₹${perPersonINR.toLocaleString('en-IN')}/person`;
+
+      const offPill = document.getElementById('offline-status-pill');
+      offPill.classList.toggle('hidden', navigator.onLine);
+      offPill.classList.toggle('flex', !navigator.onLine);
+
+      document.getElementById('ws-male-count').textContent = state.maleCount;
+      document.getElementById('ws-female-count').textContent = state.femaleCount;
+      document.getElementById('ws-child-count').textContent = state.childCount;
+      document.getElementById('group-tier-badge').textContent = `${tCfg.members}/25p (${state.maleCount}M ${state.femaleCount}F ${state.childCount}C) • ${tCfg.rooms}R`;
+      const wsSafeBtn = document.getElementById('ws-safety-pill');
+      if (wsSafeBtn) {
+        wsSafeBtn.className = state.femaleSafetyMode
+          ? 'px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-500/25 border border-pink-400/60 text-pink-200'
+          : 'px-2 py-1 rounded-lg text-[10px] font-bold bg-white/5 border border-white/10 text-slate-400';
+      }
+
+      document.getElementById('preset-buttons').innerHTML = Object.values(TRIP_PRESETS).map((p) => `
+        <button onclick="setPreset('${p.id}')" class="btn-tactile px-2.5 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
+          !state.customTrip && state.preset === p.id ? 'pill-active-blue' : 'bg-black/50 text-slate-200 border-white/15 hover:bg-black/70'
+        }">${p.label}</button>
+      `).join('');
+
+      document.getElementById('traveler-pills').innerHTML = ['Solo', 'Couple', 'Group'].map((t) => `
+        <button onclick="setTraveler('${t}')" class="btn-tactile px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-transparent ${
+          state.traveler === t ? 'pill-active-blue' : 'text-slate-300 hover:bg-white/10'
+        }">${t === 'Solo' ? 'Solo (1)' : t === 'Couple' ? 'Couple (2)' : `Group (${state.groupCount})`}</button>
+      `).join('');
+
+      document.getElementById('mode-pills').innerHTML = ['EV', 'Car', 'Bike', 'Train', 'Bus', 'Flight', 'Package'].map((m) => `
+        <button onclick="setMode('${m}')" class="btn-tactile px-2 py-1 rounded-lg text-[11px] font-semibold border border-transparent ${
+          state.mode === m
+            ? (m === 'Package' ? 'pill-active-gold' : 'pill-active-teal')
+            : (m === 'Package' ? 'text-amber-300 hover:bg-amber-500/15' : 'text-slate-300 hover:bg-white/10')
+        }">${m}</button>
+      `).join('');
+
+      const tabs = [
+        { id: 'explore', label: 'Beauty & Do' },
+        { id: 'itinerary', label: state.mode === 'Package' ? 'Packages' : 'Plan' },
+        { id: 'local', label: 'Rides/Food' },
+        { id: 'hotels', label: 'Hotels' },
+        { id: 'split', label: 'Split/₹' }
+      ];
+      document.getElementById('nav-tabs').innerHTML = tabs.map((t) => `
+        <button onclick="setTab('${t.id}')" class="py-2.5 transition ${
+          state.tab === t.id ? 'text-[#53b2fe] border-b-2 border-[#008cff] bg-[#008cff]/10' : 'text-slate-400 hover:text-slate-200'
+        }">${t.label}</button>
+      `).join('');
+
+      const container = document.getElementById('tab-content');
+      const destCenter = trip.center;
+      const destUberUrl = buildUberLink(destCenter[0], destCenter[1], trip.cityQuery);
+      const destOlaAutoUrl = buildOlaLink(destCenter[0], destCenter[1], trip.cityQuery, 'auto');
+      const destOlaCabUrl = buildOlaLink(destCenter[0], destCenter[1], trip.cityQuery, 'compact');
+      const { zomatoUrl, swiggyUrl } = buildFoodLinks(trip.cityQuery);
+
+      if (state.tab === 'explore') {
+        container.innerHTML = `
+          <div class="card-3d rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-[#53b2fe] uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Beauty of ${trip.cityQuery}
+              </h3>
+              <span class="text-[10px] text-slate-400">${trip.permitOrVisa.split('•')[0]}</span>
+            </div>
+            <p class="text-xs text-slate-200/90 leading-relaxed">${trip.beautyText}</p>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              ${(trip.galleryImages || [trip.heroImage]).slice(0, 3).map((img) => `
+                <div class="h-20 rounded-xl overflow-hidden border border-white/15 bg-slate-950">
+                  <img src="${img}" alt="${trip.cityQuery}" class="w-full h-full object-cover hover:scale-110 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=400&q=80'" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">
+              Top Things to Do in ${trip.cityQuery}
+            </div>
+            ${trip.activities.map((act) => `
+              <div class="card-3d rounded-2xl overflow-hidden">
+                <div class="relative h-32">
+                  <img src="${act.image}" alt="${act.title}" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#0a1020] via-transparent to-black/25"></div>
+                  <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold backdrop-blur-md ${act.badgeColor} border border-white/15">
+                    ${act.category}
+                  </span>
+                  <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 backdrop-blur-md text-white">
+                    ⏱ ${act.duration}
+                  </span>
+                  <h4 class="absolute bottom-2 left-3 right-3 font-extrabold text-sm text-white drop-shadow">
+                    ${act.title}
+                  </h4>
+                </div>
+                <div class="p-3 flex items-center justify-between gap-3">
+                  <p class="text-[11px] text-slate-300 leading-snug flex-1">${act.desc}</p>
+                  <div class="text-right shrink-0">
+                    <div class="text-xs font-extrabold text-teal-300">₹${act.costINR}</div>
+                    <div class="text-[9px] text-slate-400">per person</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.tab === 'itinerary') {
+        if (state.mode === 'Package') {
+          container.innerHTML = `
+            <div class="card-3d border-amber-400/35 bg-amber-950/20 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-amber-300">${tCfg.packageTitle}</div>
+                  <p class="text-[11px] text-slate-300">Compare <b>Basic</b>, <b>Medium</b>, and <b>High (Premium)</b> packages for ${tCfg.members}p.</p>
+                </div>
+                <span class="text-[10px] bg-white/10 text-slate-200 px-2 py-0.5 rounded-full font-bold shrink-0">${nights}N / ${tripDays}D</span>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-950/75 p-1 rounded-xl border border-white/10 flex-wrap">
+                ${['Train', 'Bus', 'Flight', 'EV', 'Car', 'Bike'].map((tm) => `
+                  <button onclick="setPackageTransport('${tm}')" class="btn-tactile flex-1 py-1 px-2 rounded-lg text-[10px] font-bold border border-transparent ${
+                    state.packageTransport === tm ? 'pill-active-gold' : 'text-slate-300 hover:bg-white/10'
+                  }">${tm}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="space-y-3">
+              ${wholePackages.map((pkg) => {
+                const isSelected = state.selectedPackage && state.selectedPackage.id === pkg.id;
+                return `
+                <div class="card-3d rounded-2xl p-3.5 ${isSelected ? 'border-teal-400 ring-1 ring-teal-400/60' : pkg.color} space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold ${pkg.accent}">${pkg.badge}</span>
+                    <span class="text-[10px] ${pkg.pillBg} px-2 py-0.5 rounded-full font-bold">${pkg.transport} • ${pkg.multiplier}×</span>
+                  </div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h4 class="font-bold text-sm text-white truncate">${pkg.title} (${tCfg.members}p)</h4>
+                      <div class="text-[10px] text-slate-400 mt-0.5">${pkg.perks}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-base font-extrabold text-white">₹${pkg.totalPrice.toLocaleString('en-IN')}</div>
+                      <div class="text-[10px] text-teal-300 font-bold">₹${pkg.perPerson.toLocaleString('en-IN')}/person</div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 text-[10px] bg-slate-950/60 border border-white/5 rounded-xl p-2 text-slate-300">
+                    <div><span class="text-slate-400">Stay:</span> <b class="text-slate-100">${pkg.stay}</b></div>
+                    <div><span class="text-slate-400">Meals:</span> <b class="text-slate-100">${pkg.meals}</b></div>
+                    <div><span class="text-slate-400">Local:</span> <b class="text-slate-100">${pkg.localRide}</b></div>
+                    <div><span class="text-slate-400">Do:</span> <b class="text-slate-100">${pkg.activities}</b></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px] font-bold">
+                    <button onclick="selectWholePackage('${pkg.id}', '${pkg.title.replace(/'/g, "\\'")}', ${pkg.totalPrice}, '${pkg.transport}', '${pkg.tier}')" class="btn-tactile py-1.5 rounded-xl ${
+                      isSelected ? 'pill-active-teal' : 'bg-white/10 hover:bg-white/15 text-slate-100'
+                    }">
+                      ${isSelected ? '✓ Selected for Split' : `Select ${pkg.tier}`}
+                    </button>
+                    <a href="${pkg.bookUrl}" target="_blank" rel="noopener noreferrer" class="btn-tactile text-center py-1.5 rounded-xl bg-[#008cff]/20 border border-[#53b2fe]/40 text-sky-200 hover:bg-[#008cff]/30">
+                      Book ${pkg.transport} ↗
+                    </a>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="card-3d rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-bold text-teal-300">${mCfg.badge}</div>
+                  <div class="text-[10px] text-slate-300 mt-0.5">${tCfg.members}p ${state.mode} Cost: <b class="text-white">₹${travelCostINR.toLocaleString('en-IN')}</b> • ${tCfg.stayNote}</div>
+                </div>
+                ${mCfg.bookingLink ? `<a href="${mCfg.bookingLink.url}" target="_blank" class="btn-mmt-cta px-2.5 py-1.5 rounded-lg text-[10px] shrink-0">${mCfg.bookingLink.label}</a>` : ''}
+              </div>
+              ${mCfg.needsLocalCab ? `
+              <div class="pt-1.5 border-t border-white/10 space-y-1.5">
+                <div class="text-[10px] text-slate-300 flex items-center justify-between">
+                  <span>📍 ${trip.lastMileStation}</span>
+                  <span class="text-teal-300 font-bold">${localCabsNeeded} Cab(s) needed</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-[10px] font-extrabold">
+                  <a href="${destOlaAutoUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-lime-400 text-slate-950">Ola ↗</a>
+                  <a href="${destUberUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-black border border-slate-600 text-white">Uber ↗</a>
+                  <a href="${zomatoUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-red-600 text-white">Zomato ↗</a>
+                  <a href="${swiggyUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-orange-500 text-white">Swiggy ↗</a>
+                </div>
+              </div>` : ''}
+            </div>
+
+            <div class="space-y-2.5">
+              ${trip.stops.map((s, idx) => {
+                const title = s.type === 'mode_hub' ? `${mCfg.stopTitlePrefix}` : s.title;
+                const note = s.type === 'mode_hub' ? mCfg.stopNote : s.note;
+                return `
+                <div onclick="flyToStop(${s.lat}, ${s.lng})" class="card-3d cursor-pointer group flex gap-3 rounded-2xl p-2.5">
+                  <div class="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 border border-white/10">
+                    <img src="${s.image}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" />
+                    <span class="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/75 text-white text-[11px] font-bold flex items-center justify-center border border-white/25">${idx + 1}</span>
+                  </div>
+                  <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                    <div>
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-mono text-[#53b2fe] font-semibold">${s.time}</span>
+                        <span class="text-amber-300 font-semibold">★ ${s.rating}</span>
+                      </div>
+                      <h3 class="font-bold text-sm text-white truncate mt-0.5">${title}</h3>
+                      <p class="text-[11px] text-slate-300/85 line-clamp-2 mt-0.5">${note}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                      <span class="text-xs font-bold text-teal-300">₹${(s.costINR * tCfg.members).toLocaleString('en-IN')} (${tCfg.members}p)</span>
+                      <span class="text-[10px] text-slate-300 font-semibold">Locate →</span>
+                    </div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          `;
+        }
+      } else if (state.tab === 'local') {
+        container.innerHTML = `
+          <div class="card-3d rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-white">Local Rides (${tCfg.members}p • ${localCabsNeeded} Vehicle${localCabsNeeded > 1 ? 's' : ''})</h3>
+              <span class="text-[11px] font-bold text-teal-300">₹${localRidesTotalINR.toLocaleString('en-IN')}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${Object.entries(LOCAL_RIDE_TIERS).map(([key, cfg]) => `
+                <button onclick="setLocalRideTier('${key}')" class="btn-tactile p-2 rounded-xl border text-left ${
+                  state.localRideTier === key ? 'bg-[#008cff]/20 border-[#53b2fe] text-white' : 'bg-slate-950/60 border-white/10 text-slate-400'
+                }">
+                  <div class="text-[10px] font-bold truncate">${cfg.label}</div>
+                  <div class="text-xs font-extrabold text-[#53b2fe] mt-0.5">₹${Math.round(cfg.perDay * localCabsNeeded * tCfg.rideMultiplier)}/d</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-xs font-extrabold">
+              <a href="${destOlaAutoUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-lime-400 text-slate-950">Ola Auto ↗</a>
+              <a href="${destOlaCabUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-emerald-600 text-white">Ola Cab ↗</a>
+              <a href="${destUberUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-black border border-slate-600 text-white">Uber ↗</a>
+            </div>
+          </div>
+
+          <div class="card-3d rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-white">Food Apps & Dining (${tCfg.members}p × ${tripDays}d)</h3>
+              <span class="text-[11px] font-bold text-amber-300">₹${foodTotalINR.toLocaleString('en-IN')}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${Object.entries(FOOD_TIERS).map(([key, cfg]) => `
+                <button onclick="setFoodTier('${key}')" class="btn-tactile p-2 rounded-xl border text-left ${
+                  state.foodTier === key ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950/60 border-white/10 text-slate-400'
+                }">
+                  <div class="text-[10px] font-bold truncate">${cfg.label}</div>
+                  <div class="text-xs font-extrabold text-amber-300 mt-0.5">₹${Math.round(cfg.perPersonDay * tCfg.foodMultiplier)}/p/d</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-xs font-extrabold">
+              <a href="${zomatoUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-red-600 text-white">Zomato ↗</a>
+              <a href="${swiggyUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-orange-500 text-white">Swiggy ↗</a>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${trip.restaurants.map((r) => {
+              const rFood = buildFoodLinks(trip.cityQuery, r.name);
+              return `
+              <div class="card-3d rounded-2xl p-3 space-y-2">
+                <div class="flex gap-3">
+                  <img src="${r.image}" alt="${r.name}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-white/10" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-amber-300 font-bold truncate">${r.cuisine}</span>
+                      <span class="text-amber-300 font-bold">★ ${r.rating}</span>
+                    </div>
+                    <h4 class="font-bold text-sm text-white truncate">${r.name}</h4>
+                    <p class="text-[11px] text-slate-300/85 truncate">${r.dish}</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold">
+                  <a href="${rFood.zomatoUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-red-600/25 border border-red-400/40 text-red-200">Zomato ↗</a>
+                  <a href="${rFood.swiggyUrl}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-orange-500/25 border border-orange-400/40 text-orange-200">Swiggy ↗</a>
+                  <a href="${buildOlaLink(r.lat, r.lng, r.name)}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-lime-500/25 border border-lime-400/40 text-lime-200">Ola ↗</a>
+                  <a href="${buildUberLink(r.lat, r.lng, r.name)}" target="_blank" class="btn-tactile text-center py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white">Uber ↗</a>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.tab === 'hotels') {
+        const { bookingUrl, oyoUrl } = buildHotelLinks(trip.cityQuery);
+        container.innerHTML = `
+          <div class="card-3d rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">${trip.cityQuery} Stays (${tCfg.members}p)</span>
+              <span class="text-[10px] text-slate-300">${tCfg.rooms} Room(s) • ${nights}N</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <input type="date" value="${state.checkin}" onchange="updateDates('checkin', this.value)" class="w-full bg-slate-950/80 border border-white/15 rounded-lg px-2 py-1 text-slate-100" />
+              <input type="date" value="${state.checkout}" onchange="updateDates('checkout', this.value)" class="w-full bg-slate-950/80 border border-white/15 rounded-lg px-2 py-1 text-slate-100" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <a href="${oyoUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">OYO (${tCfg.rooms}R) ↗</a>
+              <a href="${bookingUrl}" target="_blank" class="btn-tactile text-center py-2 rounded-xl bg-[#008cff] text-white text-xs font-extrabold">Booking.com ↗</a>
+            </div>
+          </div>
+          <div class="space-y-2.5">
+            ${trip.hotels.map((h) => {
+              const adjOyo = Math.round(h.oyoPrice * tCfg.hotelMultiplier);
+              const adjBooking = Math.round(h.bookingPrice * tCfg.hotelMultiplier);
+              const bestPrice = Math.min(adjOyo, adjBooking);
+              return `
+              <div class="card-3d rounded-2xl p-3 space-y-2">
+                <div class="flex gap-3">
+                  <img src="${h.image}" alt="${h.name}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-white/10" />
+                  <div class="flex-1 min-w-0">
+                    <h4 class="font-bold text-sm text-white truncate">${h.name}</h4>
+                    <p class="text-[11px] text-slate-300/85">${h.perks}</p>
+                    <div class="text-[10px] ${tCfg.rateColor} font-bold mt-0.5">${tCfg.rooms} Rooms × ${nights}N = ₹${(bestPrice * tCfg.rooms * nights).toLocaleString('en-IN')}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <a href="${oyoUrl}" target="_blank" class="btn-tactile flex justify-between px-2.5 py-1.5 rounded-xl bg-rose-950/60 border border-rose-400/35"><span class="text-rose-300 font-bold">OYO</span><b>₹${adjOyo}/rm</b></a>
+                  <a href="${bookingUrl}" target="_blank" class="btn-tactile flex justify-between px-2.5 py-1.5 rounded-xl bg-sky-950/60 border border-[#53b2fe]/35"><span class="text-[#53b2fe] font-bold">Booking</span><b>₹${adjBooking}/rm</b></a>
+                </div>
+                <button onclick="selectHotelForBudget('${h.name.replace(/'/g, "\\'")}', ${h.oyoPrice <= h.bookingPrice ? h.oyoPrice : h.bookingPrice})" class="btn-tactile w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-100">
+                  + Use in Split (₹${Math.round((bestPrice * tCfg.rooms * nights) / tCfg.members)}/person)
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.tab === 'split') {
+        const travelPerP = Math.round(travelCostINR / tCfg.members);
+        const hotelPerP = Math.round(hotelTotalINR / tCfg.members);
+        const ridesPerP = Math.round(localRidesTotalINR / tCfg.members);
+        const foodPerP = Math.round(foodTotalINR / tCfg.members);
+        const stopsPerP = Math.round(stopsCostINR / tCfg.members);
+
+        container.innerHTML = `
+          <div class="card-3d rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <i data-lucide="indian-rupee" class="w-4 h-4 text-teal-400"></i> Money Distribution (${tCfg.members}p)
+              </h3>
+              <span class="text-[11px] font-bold ${tCfg.rateColor}">${tCfg.rateTag}</span>
+            </div>
+
+            ${state.mode === 'Package' && state.selectedPackage ? `
+              <div class="p-3 rounded-xl bg-[#008cff]/15 border border-[#53b2fe]/35 text-xs space-y-1">
+                <div class="font-bold text-[#53b2fe]">Active Tiered Package (${state.selectedPackage.tier || 'Bundle'} • ${state.selectedPackage.transport}):</div>
+                <div class="text-white font-semibold">${state.selectedPackage.title}</div>
+                <div class="text-[11px] text-slate-200">Total ₹${finalTotalINR.toLocaleString('en-IN')} ÷ ${tCfg.members} persons = <b>₹${perPersonINR.toLocaleString('en-IN')} each</b></div>
+              </div>
+            ` : `
+              <div class="bg-slate-950/75 border border-white/10 rounded-xl overflow-hidden text-[11px]">
+                <div class="grid grid-cols-3 bg-slate-900/90 px-3 py-1.5 font-bold text-slate-400 border-b border-white/10">
+                  <span>Category</span><span class="text-right">Total (${tCfg.members}p)</span><span class="text-right text-teal-400">Per Person</span>
+                </div>
+                <div class="divide-y divide-white/5 px-3">
+                  <div class="grid grid-cols-3 py-1.5"><span class="text-slate-300">${state.mode} Travel</span><span class="text-right text-slate-200 font-semibold">₹${travelCostINR.toLocaleString('en-IN')}</span><span class="text-right text-teal-300 font-bold">₹${travelPerP.toLocaleString('en-IN')}</span></div>
+                  <div class="grid grid-cols-3 py-1.5"><span class="text-slate-300">Hotel (${nights}N×${tCfg.rooms}R)</span><span class="text-right text-sky-300 font-semibold">₹${hotelTotalINR.toLocaleString('en-IN')}</span><span class="text-right text-teal-300 font-bold">₹${hotelPerP.toLocaleString('en-IN')}</span></div>
+                  <div class="grid grid-cols-3 py-1.5"><span class="text-slate-300">Local Rides</span><span class="text-right text-lime-300 font-semibold">₹${localRidesTotalINR.toLocaleString('en-IN')}</span><span class="text-right text-teal-300 font-bold">₹${ridesPerP.toLocaleString('en-IN')}</span></div>
+                  <div class="grid grid-cols-3 py-1.5"><span class="text-slate-300">Food & Dining</span><span class="text-right text-amber-300 font-semibold">₹${foodTotalINR.toLocaleString('en-IN')}</span><span class="text-right text-teal-300 font-bold">₹${foodPerP.toLocaleString('en-IN')}</span></div>
+                  <div class="grid grid-cols-3 py-1.5"><span class="text-slate-300">Activities/Stops</span><span class="text-right text-slate-200 font-semibold">₹${stopsCostINR.toLocaleString('en-IN')}</span><span class="text-right text-teal-300 font-bold">₹${stopsPerP.toLocaleString('en-IN')}</span></div>
+                </div>
+              </div>
+            `}
+
+            <div class="flex items-end justify-between pt-2 border-t border-white/10">
+              <div>
+                <div class="text-[10px] uppercase text-slate-400 font-bold">Each Person Pays</div>
+                <div class="text-2xl font-extrabold text-teal-400">₹${perPersonINR.toLocaleString('en-IN')}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase text-slate-400 font-bold">Grand Total (${tCfg.members}p)</div>
+                <div class="text-base font-extrabold text-white">₹${finalTotalINR.toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+
+            ${(state.femaleSafetyMode || state.femaleCount > 0) ? `
+              <div class="p-3 rounded-xl bg-pink-950/40 border border-pink-400/35 text-[11px] space-y-1.5">
+                <div class="flex items-center justify-between font-extrabold text-pink-200">
+                  <span>🛡️ Women & Family Safety Shield (${state.femaleCount}F • ${state.childCount}C)</span>
+                  <a href="tel:1091" class="px-2 py-0.5 rounded bg-pink-600 text-white text-[10px]">SOS 1091</a>
+                </div>
+                <p class="text-slate-300">Verified safe stays, Pink Cab handoff, ladies train/bus quota & live family tracking enabled.</p>
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-2 gap-2">
+              <a href="upi://pay?pa=sankeerth@upi&pn=WanderLoomSplit&am=${perPersonINR}&cu=INR" class="btn-mmt-cta text-center py-2.5 rounded-xl text-xs">Pay ₹${perPersonINR.toLocaleString('en-IN')} UPI</a>
+              <button onclick="copySplitSummary('${trip.name.replace(/'/g, "\\'")}', ${tCfg.members}, ${finalTotalINR}, ${perPersonINR})" class="btn-tactile py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-slate-100">Copy Split</button>
+            </div>
+          </div>
+        `;
+      }
+
+      renderMap(trip);
+      setMapMode(state.mapMode);
+      lucide.createIcons();
+    }
+
+    window.setPreset = (id) => { state.customTrip = null; state.preset = id; state.selectedHotelCostPerNight = 0; state.selectedHotelName = ''; state.selectedPackage = null; render(); };
+    window.setTraveler = (t) => { state.traveler = t; state.selectedPackage = null; render(); };
+    window.setMode = (m) => {
+      state.mode = m;
+      if (m === 'Package') state.tab = 'itinerary';
+      else state.selectedPackage = null;
+      render();
+    };
+    window.setTab = (tab) => { state.tab = tab; render(); };
+    window.updateDates = (field, val) => {
+      state[field] = val;
+      state.selectedPackage = null;
+      if (state.view === 'home') renderHeroHomepage();
+      else render();
+    };
+    window.setLocalRideTier = (tier) => { state.localRideTier = tier; render(); };
+    window.setFoodTier = (tier) => { state.foodTier = tier; render(); };
+    window.selectHotelForBudget = (name, basePrice) => { state.selectedPackage = null; state.selectedHotelName = name; state.selectedHotelCostPerNight = basePrice; showAIStatus(`Added "${name}" to money split!`); render(); };
+    window.setPackageTransport = (tm) => { state.packageTransport = tm; state.selectedPackage = null; render(); };
+    window.selectWholePackage = (id, title, totalPrice, transport, tier = '') => {
+      state.selectedPackage = { id, title, totalPrice, transport, tier };
+      showAIStatus(`Selected ${title} (${transport}) • ₹${totalPrice.toLocaleString('en-IN')} — check Split/₹ tab!`);
+      render();
+    };
+
+    window.addEventListener('offline', () => { setMapMode('offline'); if (state.view === 'workspace') render(); });
+    window.addEventListener('online', () => { if (state.view === 'workspace') render(); });
+
+    // Sync traveler count badge in Personalized AI Trip Planning Form
+    document.getElementById('ai-form-travelers').addEventListener('input', (e) => {
+      let n = parseInt(e.target.value, 10);
+      if (isNaN(n) || n < 1) n = 1;
+      if (n > 25) { n = 25; e.target.value = 25; }
+      const badge = document.getElementById('ai-form-traveler-badge');
+      badge.textContent = n === 1 ? 'Solo Mode (1 Person)' : n === 2 ? 'Couple Mode (2 Persons)' : `Group Mode (${n} Persons)`;
+    });
+
+    // Submit Personalized AI Trip Planning Form -> Populates all preferences & launches 3D Workspace
+    document.getElementById('personalized-ai-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dest = document.getElementById('ai-form-dest').value.trim();
+      const origin = document.getElementById('ai-form-origin').value.trim() || 'Hyderabad';
+      const checkin = document.getElementById('ai-form-checkin').value;
+      const checkout = document.getElementById('ai-form-checkout').value;
+      let count = parseInt(document.getElementById('ai-form-travelers').value, 10) || 1;
+      count = Math.max(1, Math.min(25, count));
+      const budgetTier = document.getElementById('ai-form-budget').value; // basic | medium | high
+      const stylePref = document.getElementById('ai-form-style').value;
+      const activitiesPref = document.getElementById('ai-form-activities').value.trim();
+      const stayPref = document.getElementById('ai-form-stay').value;
+      const transportPref = document.getElementById('ai-form-transport').value;
+
+      if (checkin) state.checkin = checkin;
+      if (checkout) state.checkout = checkout;
+      state.travelStyle = stylePref;
+      state.accommodationPref = stayPref;
+
+      // Map traveler count to Solo / Couple / Group
+      if (count === 1) {
+        state.traveler = 'Solo';
+      } else if (count === 2) {
+        state.traveler = 'Couple';
+      } else {
+        state.traveler = 'Group';
+        state.groupCount = count;
+      }
+
+      // Map budget tier to food & ride tiers
+      if (budgetTier === 'basic') {
+        state.foodTier = 'budget';
+        state.localRideTier = 'auto';
+      } else if (budgetTier === 'high') {
+        state.foodTier = 'premium';
+        state.localRideTier = 'rental';
+      } else {
+        state.foodTier = 'standard';
+        state.localRideTier = 'cab';
+      }
+
+      const matchedKey = Object.keys(TRIP_PRESETS).find(
+        (k) => TRIP_PRESETS[k].cityQuery.toLowerCase() === dest.toLowerCase() || k === dest.toLowerCase()
+      );
+
+      openWorkspace(matchedKey || 'goa', transportPref);
+
+      if (matchedKey) {
+        const active = getActiveTrip();
+        active.routeText = `${origin} → ${active.cityQuery} • ${stylePref}`;
+        if (activitiesPref) {
+          active.stops[1].note = `Tailored for: ${activitiesPref} (${stayPref})`;
+        }
+        if (transportPref === 'Package') {
+          const pkgs = buildWholePackages(active, getNights());
+          const chosen = pkgs.find((p) => p.id === `pkg_${budgetTier}`) || pkgs[1];
+          state.selectedPackage = { id: chosen.id, title: chosen.title, totalPrice: chosen.totalPrice, transport: chosen.transport, tier: chosen.tier };
+        }
+        render();
+        showAIStatus(`Personalized ${stylePref} plan ready for ${active.cityQuery} (${count}p • ${stayPref})!`);
+      } else if (dest) {
+        document.getElementById('custom-search').value = dest;
+        document.getElementById('destination-search-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        setTimeout(() => {
+          const trip = getActiveTrip();
+          trip.routeText = `${origin} → ${trip.cityQuery} • ${stylePref}`;
+          if (activitiesPref && trip.stops[1]) {
+            trip.stops[1].note = `Tailored for: ${activitiesPref} • ${stayPref}`;
+          }
+          render();
+        }, 1200);
+      }
+    });
+
+    renderHeroHomepage();
+  </script>
+</body>
+</html>
